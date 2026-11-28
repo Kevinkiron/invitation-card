@@ -238,7 +238,7 @@ function WishPage({ theme, words, to, from, message, photoUrl }) {
 
 export default function CardBook({
   occasion, occasionName, palette = {}, to, from, message, photoUrl, ready = true, preview = false,
-  background = null, look = null, verse = null, cover = null, focusPage = null,
+  background = null, look = null, verse = null, cover = null, focusPage = null, narrow = false,
 }) {
   const o = getOccasion(occasion);
   const theme = cardTheme(occasion, { palette, name: occasionName, lottie: o?.lottie });
@@ -253,7 +253,7 @@ export default function CardBook({
   const own = customVerse({ verse });
   const { vars, dark, font } = cardStyleVars({ background, style: look }, theme);
 
-  const wide = useWide(preview);
+  const wide = useWide(preview || narrow);
   const [page, setPage] = useState(preview ? 2 : 0);
   const last = wide ? 1 : 2;
   /* Switching to the wide layout mid-read: the spread has two states

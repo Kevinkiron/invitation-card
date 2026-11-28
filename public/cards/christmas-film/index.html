@@ -372,6 +372,11 @@ function createSound(opts) {
 (function () {
   /* ── who the card is for: from the link, e.g. ?to=Anna&from=Rahul%20%26%20Meera&msg=… ── */
   var q = new URLSearchParams(location.search);
+  /* Inside welcvm.com (components/greetings/FilmCard.js) the closing card
+     is the site's own greeting card: the film asks the page to show it,
+     and the page tells the film when it has been closed. */
+  var HOSTED = q.get("host") === "welcvm" && window.parent !== window;
+  function toHost(what) { try { window.parent.postMessage({ welcvmFilm: what }, location.origin); } catch (e) { /* not framed */ } }
   var TO = (q.get("to") || "Anna").slice(0, 40);
   var FROM = (q.get("from") || "Rahul & Meera").slice(0, 60);
   var MSG = (q.get("msg") || "Wishing you a Christmas as warm and bright as the lights on the tree.").slice(0, 600);
@@ -757,6 +762,7 @@ function createSound(opts) {
   lv.addEventListener("timeupdate", function () { if (letterStage === 1 && lv.currentTime >= LETTER_OPEN) letterToCard(); });
   lv.addEventListener("ended", letterToCard);
   function showCard(g) {
+    if (HOSTED) { reopen.hidden = true; tip.hidden = true; toHost("card"); return; }
     cardpop.style.setProperty("--fx", (g[0] - FW / 2).toFixed(0) + "px");
     cardpop.style.setProperty("--fy", (g[1] - FH / 2).toFixed(0) + "px");
     cardpop.style.animation = "none"; void cardpop.offsetWidth; cardpop.style.animation = "";
@@ -774,6 +780,11 @@ function createSound(opts) {
     }
   }
   document.getElementById("explore").addEventListener("click", closeCard);
+  window.addEventListener("message", function (e) {
+    if (!HOSTED || e.origin !== location.origin || !e.data) return;
+    if (e.data.welcvmFilm === "close") closeCard();
+    if (e.data.welcvmFilm === "again") document.getElementById("again").click();
+  });
   cardwrap.addEventListener("click", function (e) { if (e.target === cardwrap) closeCard(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !cardwrap.hidden) closeCard(); });
   reopen.addEventListener("click", function () { showCard(P(SET.gift[0], SET.gift[1])); });

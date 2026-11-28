@@ -65,9 +65,9 @@ export function UnlockDialog({ id, onConfirm, onClose }) {
   );
 }
 
-export function PriceSummary({ addons = [], onAdd, kindLabel = "Invitation" }) {
+export function PriceSummary({ addons = [], onAdd, kindLabel = "Invitation", exclude = [] }) {
   const isDev = typeof process !== "undefined" && (process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_BYPASS_PAYMENT === "true");
-  const locked = Object.keys(ADDONS).filter((k) => !addons.includes(k));
+  const locked = Object.keys(ADDONS).filter((k) => !addons.includes(k) && !exclude.includes(k));
   const total = BASE_PRICE + ADDON_PRICE * addons.length;
   const row = { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, padding: "7px 0" };
   return (

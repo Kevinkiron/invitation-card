@@ -1,0 +1,51 @@
+/* ══════════════════════════════════════════════════════════════════════
+   FILM CARD — components/greetings/FilmCard.js
+
+   The 3D film fills the box; when its letter opens, our greeting card
+   (components/GreetingCard.js, `embedded`) rises over the opened
+   envelope, sized to this box rather than to the window — the box is a
+   size container, so the card fits the create-page phone as well as a
+   full screen.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.fc { position: relative; width: 100%; overflow: hidden; background: #120a07; }
+.fc-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #120a07; }
+
+.fc-card {
+  position: absolute; inset: 0; z-index: 5;
+  container-type: size;
+  background: radial-gradient(ellipse at 50% 45%, rgba(18,10,7,.35), rgba(8,4,2,.72));
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  animation: fc-in .7s ease both;
+}
+@keyframes fc-in { from { opacity: 0; } }
+
+.fc-card .gc.gc-embedded {
+  min-height: 0; height: 100%;
+  background: transparent;
+  animation: fc-rise 1s cubic-bezier(.2, .9, .25, 1.06) both;
+}
+@keyframes fc-rise { from { opacity: 0; transform: translateY(6%) scale(.82); } 40% { opacity: 1; } }
+
+/* one page at a time: as big as fits under the buttons */
+.fc-card .gc.gc-embedded .gc-stage { width: min(380px, 88cqw, calc((100cqh - 120px) / 1.4333)); }
+/* the open two-page spread (wide screens) needs twice the width and room for its controls */
+.fc-card .gc.gc-embedded .gc-stage:has(.cb-spread) { width: min(400px, 44cqw, calc((100cqh - 190px) / 1.4333)); }
+
+.fc-actions {
+  position: absolute; top: 14px; left: 0; right: 0; z-index: 40;
+  display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+}
+.fc-narrow .fc-actions { top: 10px; gap: 6px; }
+.fc-btn {
+  font: 700 11.5px/1 'Lato', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+  padding: 11px 16px; border-radius: 999px; cursor: pointer;
+  color: #f3dc9b; background: rgba(18,10,7,.55); border: 1px solid rgba(232,198,116,.5);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.fc-btn-gold { color: #2a1608; background: linear-gradient(180deg, #f6dc8a, #d9a94a); border-color: transparent; box-shadow: 0 8px 22px -8px rgba(232,180,80,.7); }
+.fc-narrow .fc-btn { padding: 9px 12px; font-size: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-card, .fc-card .gc.gc-embedded { animation: none; }
+}

@@ -324,3 +324,11 @@
 .g-film-preview { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .g-film-frame { position: absolute; left: 0; right: 0; top: 30px; bottom: 0; background: #120a07; }
 .g-film-note { max-width: 300px; margin: 0; text-align: center; font-size: 12px; line-height: 1.5; color: #8c7b70; }
+
+.g-film-tabs { display: flex; justify-content: center; gap: 6px; margin: 0 auto 12px; }
+.g-film-tabs button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid rgba(140,123,112,.28); background: #fff; color: #8c7b70;
+  border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.g-film-tabs button.on { background: #2a1608; color: #f3dc9b; border-color: #2a1608; }

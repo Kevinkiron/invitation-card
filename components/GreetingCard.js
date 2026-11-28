@@ -31,8 +31,14 @@ import "@/app/greeting-envelope.css";
    `preview` (the create-page phone) skips the envelope and opens
    straight onto the letter page, silent: the sender is editing their
    own card, not being surprised by it.
+
+   `embedded` is the closing card of a 3D film card (components/
+   greetings/FilmCard.js): the film's own letter has already opened, so
+   no envelope and no music of its own (the film is playing its
+   soundtrack) — the card starts on its cover over the film, ready to
+   open. `narrow` keeps it to one page at a time (the create-page phone).
    ══════════════════════════════════════════════════════════════════════ */
-export default function GreetingCard({ tokens, preview = false, focusPage = null }) {
+export default function GreetingCard({ tokens, preview = false, focusPage = null, embedded = false, narrow = false }) {
   const p = tokens?.palette || {};
   const to = tokens?.to || "Someone lovely";
   const from = tokens?.from || "";
@@ -44,8 +50,8 @@ export default function GreetingCard({ tokens, preview = false, focusPage = null
   const ownColours = hasAddon(tokens, "colour");
   const cover = tokens?.cover?.photoUrl && !hasAddon(tokens, "photos") ? null : tokens?.cover;
 
-  const [opened, setOpened] = useState(preview);
-  const [envelopeOpening, setEnvelopeOpening] = useState(preview);
+  const [opened, setOpened] = useState(preview || embedded);
+  const [envelopeOpening, setEnvelopeOpening] = useState(preview || embedded);
   const audioRef = useRef(null);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
@@ -56,7 +62,7 @@ export default function GreetingCard({ tokens, preview = false, focusPage = null
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
-    if (preview || !musicUrl) return;
+    if (preview || embedded || !musicUrl) return;
     const el = new Audio(musicUrl);
     el.loop = true;
     el.preload = "none";
@@ -93,10 +99,10 @@ export default function GreetingCard({ tokens, preview = false, focusPage = null
 
 
   return (
-    <div className={`gc ${preview ? "gc-preview" : ""}`} style={style}>
+    <div className={`gc ${preview ? "gc-preview" : ""} ${embedded ? "gc-embedded" : ""}`} style={style}>
       {opened && <ParticleField kind={tokens?.particle || "petals"} count={preview ? 8 : 18} />}
 
-      {!preview && musicUrl && opened && (
+      {!preview && !embedded && musicUrl && opened && (
         <button
           type="button"
           className="gc-mute"
@@ -127,10 +133,11 @@ export default function GreetingCard({ tokens, preview = false, focusPage = null
             verse={tokens?.verse}
             cover={cover}
             focusPage={focusPage}
+            narrow={narrow}
           />
         </div>
 
-        {!preview && (
+        {!preview && !embedded && (
           <Envelope
             to={to}
             from={from}

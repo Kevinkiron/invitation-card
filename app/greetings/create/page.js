@@ -137,8 +137,13 @@ export default function GreetingCreatePage() {
   }, [ready, session, router]);
 
   const progress = greetingProgress(tokens);
-  const film = cardFilm(tokens);
   const step = STEPS[Math.max(stepIdx, 0)];
+  const film = cardFilm(tokens);
+  /* A film card's phone shows the film, or — while the sender designs
+     the card it ends on — that card, turned to the page being edited. */
+  const designing = ["verse", "cover", "style", "extras"].includes(step);
+  const [filmTab, setFilmTab] = useState("film");
+  useEffect(() => { setFilmTab(designing ? "card" : "film"); }, [designing]);
 
   /* `format`: "film" (the 3D video card, lib/greetings/films.js), null
      (the classic card) or undefined (not chosen yet — an occasion that
@@ -151,7 +156,7 @@ export default function GreetingCreatePage() {
     if (film && format === undefined) {
       setMessages((m) => (fromChip ? [...m, { role: "user", content: o.name }] : m).concat({
         role: "assistant",
-        content: `A ${o.name.toLowerCase()} card — lovely. Which kind would you like?\n\n• The classic card — an envelope that opens into a little illustrated book.\n• New: the ${film.name} — a short 3D story they can tap around in (Santa, the elves, the tree), ending on a card with their name and your message.`,
+        content: `A ${o.name.toLowerCase()} card — lovely. Which kind would you like?\n\n• The classic card — an envelope that opens into a little illustrated book.\n• New: the ${film.name} — a short 3D story they can tap around in (Santa, the elves, the tree), ending on your greeting card — the cover, verse and letter you design next.`,
       }));
       setStepIdx(-2);
       return;
@@ -208,11 +213,8 @@ export default function GreetingCreatePage() {
     } else if (step === "message") {
       setTokens((t) => ({ ...t, message: text.slice(0, 600) }));
       say("user", text);
-      if (film) { filmReady(); }
-      else {
-        say("assistant", verseQuestion());
-        setStepIdx(STEP("verse"));
-      }
+      say("assistant", verseQuestion());
+      setStepIdx(STEP("verse"));
     }
     setInput("");
   }
@@ -221,17 +223,10 @@ export default function GreetingCreatePage() {
     const text = occasion?.greeting || tokens.message || "";
     setTokens((t) => ({ ...t, message: text }));
     say("user", "Use that as it is.");
-    if (film) { filmReady(); return; }
     say("assistant", verseQuestion());
     setStepIdx(STEP("verse"));
   }
 
-  /* A film card needs nothing past the message — no verse, cover,
-     paper or photo: the film is the design. */
-  function filmReady() {
-    say("assistant", "That's all a film card needs. It's playing in the phone with their name and your message — tap Begin to watch it, then publish.");
-    setStepIdx(STEP("done"));
-  }
 
   async function addPhoto(fileList) {
     const file = fileList?.[0];
@@ -551,7 +546,7 @@ export default function GreetingCreatePage() {
               </div>
             ) : step === "done" ? (
               <div className="card" style={{ padding: 18 }}>
-                <PriceSummary addons={addons} onAdd={film ? undefined : (k) => requireAddon(k)} kindLabel={film ? `${film.name} card` : "Greeting card"} />
+                <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} exclude={film ? ["music"] : []} kindLabel={film ? `${film.name} card` : "Greeting card"} />
 
                 <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
                   <ShieldCheck size={14} color={C.green} /> <span>Secure payment by Razorpay — UPI, cards, netbanking and wallets.</span>
@@ -761,6 +756,8 @@ export default function GreetingCreatePage() {
                   )}
                 </div>
 
+                {/* A film card plays the film's own soundtrack. */}
+                {!film && (<>
                 <div className="g-optional-row" style={can("music") ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, marginBottom: 0 } : undefined}>
                   <span style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, background: `linear-gradient(140deg, ${C.peacock}, ${C.ink})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Music size={13} color="#fff" />
@@ -800,6 +797,7 @@ export default function GreetingCreatePage() {
                     </button>
                   </div>
                 )}
+                </>)}
 
                 <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center" }} onClick={goToReview} disabled={uploading}>
                   Continue <Send size={14} />
@@ -856,15 +854,25 @@ export default function GreetingCreatePage() {
 
           {/* ── Live preview ── */}
           <section className="ai-preview-col">
-            {film ? (
+            {film && (
+              <div className="g-film-tabs" role="tablist" aria-label="Preview">
+                <button type="button" role="tab" aria-selected={filmTab === "film"} className={filmTab === "film" ? "on" : ""} onClick={() => setFilmTab("film")}>
+                  <Clapperboard size={13} /> The film
+                </button>
+                <button type="button" role="tab" aria-selected={filmTab === "card"} className={filmTab === "card" ? "on" : ""} onClick={() => setFilmTab("card")}>
+                  <Mail size={13} /> The card it ends on
+                </button>
+              </div>
+            )}
+            {film && filmTab === "film" ? (
               <div className="g-film-preview">
                 <PhoneFrame statusColor="#fdf6ea" statusBg="#120a07" label="Film card preview">
                   <div className="g-film-frame">
-                    <FilmCard tokens={tokens} preview />
+                    <FilmCard tokens={{ ...tokens, addons }} preview />
                   </div>
                 </PhoneFrame>
                 <p className="g-film-note">
-                  This is the real film — tap <b>Begin</b>, then tap Santa, the elves, the tree and the gift.
+                  This is the real film — tap <b>Begin</b>, then Santa, the elves, the tree, and the gift to open your card.
                   {tokens.to ? "" : " Your names appear as you add them."}
                 </p>
               </div>

@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import OccasionCardArt from "@/components/greetings/OccasionCardArt";
 import { cardMotif } from "@/lib/design/showcase";
 import { OCCASIONS } from "@/lib/greetings/occasions";
-import { FILMS, filmUrl } from "@/lib/greetings/films";
+import { FILMS } from "@/lib/greetings/films";
 import { C } from "@/lib/theme";
 import "@/app/greetings.css";
 
@@ -43,7 +43,7 @@ export default function GreetingsLanding() {
         <div className="wrap">
           {Object.values(FILMS).map((f) => (
             <section key={f.occasion} className="g-film-feature">
-              <a className="g-film-feature-media" href={filmUrl(f, f.demo)} target="_blank" rel="noreferrer" aria-label={`Watch the ${f.name} demo`}>
+              <a className="g-film-feature-media" href={`/demo/film/${f.occasion}`} target="_blank" rel="noreferrer" aria-label={`Watch the ${f.name} demo`}>
                 <video src={f.preview} poster={f.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
                 <span className="g-new-badge">New</span>
                 <span className="g-film-play"><Play size={18} fill="currentColor" /></span>
@@ -52,13 +52,13 @@ export default function GreetingsLanding() {
                 <p className="g-film-kicker"><Clapperboard size={14} /> {f.label}</p>
                 <h2 className="display">{f.name}</h2>
                 <p className="g-film-copy">
-                  {f.tag} Their name and your message are written into the film and onto the card it ends on.
+                  {f.tag} Their name is written into the film, and it ends on your own greeting card — the cover, verse and letter you design.
                 </p>
                 <div className="g-film-actions">
                   <Link href={`/greetings/create?occasion=${f.occasion}&format=film`} className="btn btn-primary">
                     Create yours <ArrowRight size={14} />
                   </Link>
-                  <a href={filmUrl(f, f.demo)} target="_blank" rel="noreferrer" className="btn btn-ghost">
+                  <a href={`/demo/film/${f.occasion}`} target="_blank" rel="noreferrer" className="btn btn-ghost">
                     <Play size={13} /> Watch the demo
                   </a>
                 </div>

@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import GreetingCard from "@/components/GreetingCard";
+import FilmCard from "@/components/greetings/FilmCard";
+import { cardFilm } from "@/lib/greetings/films";
 import { supabase } from "@/lib/supabase";
 import { Loading, Empty } from "@/components/ui";
 import { C } from "@/lib/theme";
@@ -48,6 +50,17 @@ export default function GreetingGuestPage() {
   if (err || !inv) return <Empty title="Card not found" sub={err || "This link may have expired or been typed incorrectly."} />;
 
   const tokens = inv.design_config?.tokens || {};
+
+  /* A 3D film card (lib/greetings/films.js) fills the whole screen
+     itself — its own "Begin", sound button and closing card — so it
+     gets no envelope and no floating link over it. */
+  if (cardFilm(tokens)) {
+    return (
+      <div style={{ height: "100dvh", background: "#120a07", overflow: "hidden" }}>
+        <FilmCard tokens={tokens} />
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: "100dvh", position: "relative" }}>

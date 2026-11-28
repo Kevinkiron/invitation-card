@@ -2,6 +2,8 @@
 
 import { whatsappHref, SITE_URL } from "@/lib/share";
 import GreetingCard from "@/components/GreetingCard";
+import FilmCard from "@/components/greetings/FilmCard";
+import { cardFilm } from "@/lib/greetings/films";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -320,7 +322,11 @@ export default function ManagePage() {
                         opening overlay, which belongs on a guest's phone
                         and not inside a 430px panel on the owner's
                         dashboard. */}
-                    {card ? (
+                    {card && cardFilm(cardTokens) ? (
+                      <div style={{ height: 700, background: "#120a07" }}>
+                        <FilmCard tokens={cardTokens} preview />
+                      </div>
+                    ) : card ? (
                       <div style={{ minHeight: 640, padding: "18px 0", display: "flex", alignItems: "center", background: cardTokens?.palette?.bg || "#1c1420", overflow: "hidden" }}>
                         <div style={{ width: "100%" }}><GreetingCard tokens={cardTokens} preview /></div>
                       </div>

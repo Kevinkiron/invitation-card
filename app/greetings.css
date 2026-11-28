@@ -278,3 +278,49 @@
   border: 0; background: none; cursor: pointer; padding: 4px 2px;
   font: inherit; font-size: 12px; font-weight: 700; color: #DE6B5A;
 }
+
+/* ── The 3D film cards (lib/greetings/films.js) ── */
+.g-film-feature {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0;
+  margin: 8px 0 26px; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(150deg, #1e120c, #120a07 70%);
+  color: #fdf6ea; box-shadow: 0 22px 50px -24px rgba(26,15,20,.55);
+}
+.g-film-feature-media { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #120a07; }
+.g-film-feature-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.3,1); }
+.g-film-feature-media:hover video { transform: scale(1.04); }
+.g-film-feature-media .g-new-badge { position: absolute; top: 14px; left: 14px; }
+.g-film-play {
+  position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; color: #2a1608; background: rgba(253,246,234,.92);
+  box-shadow: 0 8px 20px rgba(0,0,0,.35);
+}
+.g-film-feature-body { padding: 26px 28px; display: flex; flex-direction: column; justify-content: center; }
+.g-film-kicker { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #e8c674; }
+.g-film-feature-body h2 { margin: 0 0 10px; font-size: 30px; line-height: 1.1; color: #fdf6ea; }
+.g-film-copy { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: rgba(253,246,234,.78); }
+.g-film-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.g-film-actions .btn-ghost { color: #fdf6ea; border-color: rgba(253,246,234,.35); background: transparent; }
+@media (max-width: 760px) {
+  .g-film-feature { grid-template-columns: 1fr; }
+  .g-film-feature-body { padding: 20px; }
+  .g-film-feature-body h2 { font-size: 25px; }
+}
+.g-new-badge {
+  display: inline-block; padding: 3px 8px; border-radius: 999px;
+  background: linear-gradient(135deg, #e8c674, #c9a24a); color: #2a1608;
+  font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
+}
+
+/* Classic card or film — the chips on the create page */
+.g-format-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid rgba(140,123,112,.28); background: #fff; border-radius: 999px;
+  padding: 9px 15px; font: inherit; font-size: 12.5px; font-weight: 700; color: #2a1f1a; cursor: pointer;
+}
+.g-format-chip-new { border-color: #c9a24a; box-shadow: 0 0 0 3px rgba(201,162,74,.14); }
+
+/* The film in the create page's phone */
+.g-film-preview { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.g-film-frame { position: absolute; left: 0; right: 0; top: 30px; bottom: 0; background: #120a07; }
+.g-film-note { max-width: 300px; margin: 0; text-align: center; font-size: 12px; line-height: 1.5; color: #8c7b70; }

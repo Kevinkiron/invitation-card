@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Send, Check, CreditCard, Lock, ShieldCheck, Loader2, Paperclip, Music,
-  X as XIcon, Sparkles, RefreshCw, Copy, ExternalLink, MessageCircle, Play, Pause, Upload,
+  X as XIcon, Sparkles, RefreshCw, Copy, ExternalLink, MessageCircle, Play, Pause, Upload, Clapperboard, Mail,
 } from "lucide-react";
 import { GREETING_TRACKS, trackUrl } from "@/lib/music/tracks";
 import Nav from "@/components/Nav";
 import PhoneFrame from "@/components/PhoneFrame";
 import GreetingCard from "@/components/GreetingCard";
+import FilmCard from "@/components/greetings/FilmCard";
+import { filmFor, cardFilm } from "@/lib/greetings/films";
 import { useAuth } from "@/components/AuthProvider";
 import { Loading, Banner } from "@/components/ui";
 import { C, money } from "@/lib/theme";
@@ -135,15 +137,40 @@ export default function GreetingCreatePage() {
   }, [ready, session, router]);
 
   const progress = greetingProgress(tokens);
+  const film = cardFilm(tokens);
   const step = STEPS[Math.max(stepIdx, 0)];
 
-  function pickOccasion(o, fromChip = true) {
+  /* `format`: "film" (the 3D video card, lib/greetings/films.js), null
+     (the classic card) or undefined (not chosen yet — an occasion that
+     has a film asks which one first, step -2). */
+  function pickOccasion(o, fromChip = true, format) {
+    const film = filmFor(o.slug);
+    const fmt = film && format === "film" ? "film" : null;
     setOccasion(o);
-    setTokens(emptyGreetingTokens(o));
+    setTokens(emptyGreetingTokens(o, fmt));
+    if (film && format === undefined) {
+      setMessages((m) => (fromChip ? [...m, { role: "user", content: o.name }] : m).concat({
+        role: "assistant",
+        content: `A ${o.name.toLowerCase()} card — lovely. Which kind would you like?\n\n• The classic card — an envelope that opens into a little illustrated book.\n• New: the ${film.name} — a short 3D story they can tap around in (Santa, the elves, the tree), ending on a card with their name and your message.`,
+      }));
+      setStepIdx(-2);
+      return;
+    }
     setMessages((m) => (fromChip ? [...m, { role: "user", content: o.name }] : m).concat({
       role: "assistant",
-      content: `A ${o.name.toLowerCase()} card — lovely. Who is it for?`,
+      content: fmt === "film"
+        ? `The ${film.name} — lovely. Who is it for? Their name goes on the film and on the card at the end.`
+        : `A ${o.name.toLowerCase()} card — lovely. Who is it for?`,
     }));
+    setStepIdx(0);
+  }
+  function chooseFormat(fmt) {
+    const film = filmFor(occasion?.slug);
+    setTokens(emptyGreetingTokens(occasion, fmt));
+    say("user", fmt === "film" ? `The ${film?.name || "3D film"}` : "The classic card");
+    say("assistant", fmt === "film"
+      ? "Great choice. Who is it for? Their name goes on the film and on the card at the end."
+      : "Who is it for?");
     setStepIdx(0);
   }
 
@@ -153,9 +180,10 @@ export default function GreetingCreatePage() {
   useEffect(() => {
     if (autoStarted.current || typeof window === "undefined") return;
     autoStarted.current = true;
-    const slug = new URLSearchParams(window.location.search).get("occasion");
-    const o = getOccasion(slug);
-    if (o) pickOccasion(o, false);
+    const qs = new URLSearchParams(window.location.search);
+    const o = getOccasion(qs.get("occasion"));
+    const format = qs.get("format");
+    if (o) pickOccasion(o, false, format === "film" ? "film" : format === "classic" ? null : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -180,8 +208,11 @@ export default function GreetingCreatePage() {
     } else if (step === "message") {
       setTokens((t) => ({ ...t, message: text.slice(0, 600) }));
       say("user", text);
-      say("assistant", verseQuestion());
-      setStepIdx(STEP("verse"));
+      if (film) { filmReady(); }
+      else {
+        say("assistant", verseQuestion());
+        setStepIdx(STEP("verse"));
+      }
     }
     setInput("");
   }
@@ -190,8 +221,16 @@ export default function GreetingCreatePage() {
     const text = occasion?.greeting || tokens.message || "";
     setTokens((t) => ({ ...t, message: text }));
     say("user", "Use that as it is.");
+    if (film) { filmReady(); return; }
     say("assistant", verseQuestion());
     setStepIdx(STEP("verse"));
+  }
+
+  /* A film card needs nothing past the message — no verse, cover,
+     paper or photo: the film is the design. */
+  function filmReady() {
+    say("assistant", "That's all a film card needs. It's playing in the phone with their name and your message — tap Begin to watch it, then publish.");
+    setStepIdx(STEP("done"));
   }
 
   async function addPhoto(fileList) {
@@ -329,7 +368,7 @@ export default function GreetingCreatePage() {
     setPublishing(true);
     setErr("");
     try {
-      const title = `A ${occasion?.name || "Greeting"} card for ${tokens.to || "someone lovely"}`;
+      const title = `A ${occasion?.name || "Greeting"} ${film ? "film " : ""}card for ${tokens.to || "someone lovely"}`;
       /* Razorpay first; the server publishes only once the payment is
          verified (lib/checkout.js → app/api/payments/*). No events: a
          greeting card has nothing for anyone to RSVP to. */
@@ -470,6 +509,18 @@ export default function GreetingCreatePage() {
               </div>
             )}
 
+            {/* Classic card or film — only for an occasion that has a film. */}
+            {stepIdx === -2 && occasion && (
+              <div className="ai-chips">
+                <button type="button" onClick={() => chooseFormat(null)} className="g-format-chip">
+                  <Mail size={14} /> Classic card
+                </button>
+                <button type="button" onClick={() => chooseFormat("film")} className="g-format-chip g-format-chip-new">
+                  <Clapperboard size={14} /> {filmFor(occasion.slug)?.name} <span className="g-new-badge">New</span>
+                </button>
+              </div>
+            )}
+
             {result ? (
               <div className="card" style={{ padding: 18 }}>
                 <div style={{ display: "flex", gap: 9, alignItems: "center", marginBottom: 12 }}>
@@ -500,7 +551,7 @@ export default function GreetingCreatePage() {
               </div>
             ) : step === "done" ? (
               <div className="card" style={{ padding: 18 }}>
-                <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} kindLabel="Greeting card" />
+                <PriceSummary addons={addons} onAdd={film ? undefined : (k) => requireAddon(k)} kindLabel={film ? `${film.name} card` : "Greeting card"} />
 
                 <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
                   <ShieldCheck size={14} color={C.green} /> <span>Secure payment by Razorpay — UPI, cards, netbanking and wallets.</span>
@@ -805,6 +856,19 @@ export default function GreetingCreatePage() {
 
           {/* ── Live preview ── */}
           <section className="ai-preview-col">
+            {film ? (
+              <div className="g-film-preview">
+                <PhoneFrame statusColor="#fdf6ea" statusBg="#120a07" label="Film card preview">
+                  <div className="g-film-frame">
+                    <FilmCard tokens={tokens} preview />
+                  </div>
+                </PhoneFrame>
+                <p className="g-film-note">
+                  This is the real film — tap <b>Begin</b>, then tap Santa, the elves, the tree and the gift.
+                  {tokens.to ? "" : " Your names appear as you add them."}
+                </p>
+              </div>
+            ) : (
             <PhoneFrame
               statusColor={isDark(p.bg) ? "#fdf6ea" : "#1b1116"}
               statusBg="transparent"
@@ -820,6 +884,7 @@ export default function GreetingCreatePage() {
                 focusPage={step === "cover" ? 0 : step === "verse" ? 1 : 2}
               />
             </PhoneFrame>
+            )}
           </section>
         </div>
       </main>

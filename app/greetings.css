@@ -332,3 +332,6 @@
   border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .g-film-tabs button.on { background: #2a1608; color: #f3dc9b; border-color: #2a1608; }
+.g-opt-desc { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #8c7b70; }
+.g-opt-label .g-new-badge { margin-left: 6px; vertical-align: 1px; }
+.g-film-row.on { border-color: #c9a24a; box-shadow: 0 0 0 3px rgba(201,162,74,.12); }

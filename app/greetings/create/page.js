@@ -145,38 +145,33 @@ export default function GreetingCreatePage() {
   const [filmTab, setFilmTab] = useState("film");
   useEffect(() => { setFilmTab(designing ? "card" : "film"); }, [designing]);
 
-  /* `format`: "film" (the 3D video card, lib/greetings/films.js), null
-     (the classic card) or undefined (not chosen yet — an occasion that
-     has a film asks which one first, step -2). */
-  function pickOccasion(o, fromChip = true, format) {
-    const film = filmFor(o.slug);
-    const fmt = film && format === "film" ? "film" : null;
+  /* The card is the same card either way; an occasion with a film
+     (lib/greetings/films.js) can also have it arrive inside that film —
+     an option on the last step ("extras"), or already on when the sender
+     came from the film banner on /greetings (`?format=film`). */
+  function pickOccasion(o, fromChip = true, format = null) {
+    const fmt = filmFor(o.slug) && format === "film" ? "film" : null;
     setOccasion(o);
     setTokens(emptyGreetingTokens(o, fmt));
-    if (film && format === undefined) {
-      setMessages((m) => (fromChip ? [...m, { role: "user", content: o.name }] : m).concat({
-        role: "assistant",
-        content: `A ${o.name.toLowerCase()} card — lovely. Which kind would you like?\n\n• The classic card — an envelope that opens into a little illustrated book.\n• New: the ${film.name} — a short 3D story they can tap around in (Santa, the elves, the tree), ending on your greeting card — the cover, verse and letter you design next.`,
-      }));
-      setStepIdx(-2);
-      return;
-    }
     setMessages((m) => (fromChip ? [...m, { role: "user", content: o.name }] : m).concat({
       role: "assistant",
       content: fmt === "film"
-        ? `The ${film.name} — lovely. Who is it for? Their name goes on the film and on the card at the end.`
+        ? `A ${o.name.toLowerCase()} card that arrives inside the ${filmFor(o.slug).name} — lovely. Who is it for?`
         : `A ${o.name.toLowerCase()} card — lovely. Who is it for?`,
     }));
     setStepIdx(0);
   }
-  function chooseFormat(fmt) {
-    const film = filmFor(occasion?.slug);
-    setTokens(emptyGreetingTokens(occasion, fmt));
-    say("user", fmt === "film" ? `The ${film?.name || "3D film"}` : "The classic card");
-    say("assistant", fmt === "film"
-      ? "Great choice. Who is it for? Their name goes on the film and on the card at the end."
-      : "Who is it for?");
-    setStepIdx(0);
+
+  /* The 3D film on or off. The film plays its own soundtrack, so a card
+     in a film carries no music of its own. */
+  function setFilm(on) {
+    setTokens((t) => {
+      if (on) return { ...t, format: "film", media: { ...t.media, musicUrl: null, musicTrackId: null, musicLabel: null } };
+      const { format, ...rest } = t;
+      return rest;
+    });
+    if (on) { previewRef.current?.pause(); setPlaying(null); }
+    setFilmTab(on ? "film" : "card");
   }
 
   /* `?occasion=` arrives from the cards on /greetings — see comment above
@@ -188,7 +183,7 @@ export default function GreetingCreatePage() {
     const qs = new URLSearchParams(window.location.search);
     const o = getOccasion(qs.get("occasion"));
     const format = qs.get("format");
-    if (o) pickOccasion(o, false, format === "film" ? "film" : format === "classic" ? null : undefined);
+    if (o) pickOccasion(o, false, format === "film" ? "film" : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -348,7 +343,9 @@ export default function GreetingCreatePage() {
     const ink = INKS.find((i) => i.id === tokens.style?.ink)?.name;
     const font = FONTS.find((f) => f.id === tokens.style?.font)?.name;
     say("user", [paper, ink && `${ink} text`, font && `${font} font`].filter(Boolean).join(", "));
-    say("assistant", "You can add a photo or a little music if you'd like, or just publish it as is.");
+    say("assistant", filmFor(occasion?.slug)
+      ? `You can add a photo or a little music if you'd like — or send the card inside the ${filmFor(occasion.slug).name}. Or just publish it as is.`
+      : "You can add a photo or a little music if you'd like, or just publish it as is.");
     setStepIdx(STEP("extras"));
   }
 
@@ -501,18 +498,6 @@ export default function GreetingCreatePage() {
                     {o.name}
                   </button>
                 ))}
-              </div>
-            )}
-
-            {/* Classic card or film — only for an occasion that has a film. */}
-            {stepIdx === -2 && occasion && (
-              <div className="ai-chips">
-                <button type="button" onClick={() => chooseFormat(null)} className="g-format-chip">
-                  <Mail size={14} /> Classic card
-                </button>
-                <button type="button" onClick={() => chooseFormat("film")} className="g-format-chip g-format-chip-new">
-                  <Clapperboard size={14} /> {filmFor(occasion.slug)?.name} <span className="g-new-badge">New</span>
-                </button>
               </div>
             )}
 
@@ -739,6 +724,24 @@ export default function GreetingCreatePage() {
               </div>
             ) : step === "extras" ? (
               <div>
+                {/* Same card, delivered inside the 3D film — or not. */}
+                {filmFor(occasion?.slug) && (
+                  <div className={`g-optional-row g-film-row ${film ? "on" : ""}`}>
+                    <span style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, background: "linear-gradient(140deg, #d9a94a, #7a1f2b)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Clapperboard size={13} color="#fff" />
+                    </span>
+                    <div className="g-opt-label">
+                      {filmFor(occasion.slug).name} {film ? <span className="g-opt-sub">— added</span> : <span className="g-new-badge">New</span>}
+                      <span className="g-opt-desc">The card arrives inside a short 3D story they can tap around in.</span>
+                    </div>
+                    {film ? (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilm(false)} aria-label="No film"><XIcon size={13} /></button>
+                    ) : (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilm(true)}>Add</button>
+                    )}
+                  </div>
+                )}
+
                 <div className="g-optional-row">
                   <span style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, background: `linear-gradient(140deg, ${C.heart}, ${C.heartDeep})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Paperclip size={13} color="#fff" />

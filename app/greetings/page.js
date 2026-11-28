@@ -52,7 +52,7 @@ export default function GreetingsLanding() {
                 <p className="g-film-kicker"><Clapperboard size={14} /> {f.label}</p>
                 <h2 className="display">{f.name}</h2>
                 <p className="g-film-copy">
-                  {f.tag} Their name is written into the film, and it ends on your own greeting card — the cover, verse and letter you design.
+                  {f.tag} Same card you design — cover, verse and letter — with their name written into the film around it.
                 </p>
                 <div className="g-film-actions">
                   <Link href={`/greetings/create?occasion=${f.occasion}&format=film`} className="btn btn-primary">

@@ -28,7 +28,7 @@ export default function FilmDemoPage({ params }) {
   const tokens = { ...base, format: "film", to: f.demo.to, from: f.demo.from };
   return (
     <div style={{ height: "100dvh", background: "#120a07", overflow: "hidden" }}>
-      <FilmCard tokens={tokens} />
+      <FilmCard tokens={tokens} cta />
     </div>
   );
 }

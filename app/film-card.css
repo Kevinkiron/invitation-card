@@ -46,6 +46,36 @@
 .fc-btn-gold { color: #2a1608; background: linear-gradient(180deg, #f6dc8a, #d9a94a); border-color: transparent; box-shadow: 0 8px 22px -8px rgba(232,180,80,.7); }
 .fc-narrow .fc-btn { padding: 9px 12px; font-size: 10px; }
 
+/* "Create your own card" — under the card, outside it */
+.fc-has-cta .gc.gc-embedded .gc-stage { width: min(380px, 88cqw, calc((100cqh - 180px) / 1.4333)); }
+.fc-has-cta .gc.gc-embedded .gc-stage:has(.cb-spread) { width: min(400px, 44cqw, calc((100cqh - 250px) / 1.4333)); }
+.fc-has-cta .gc.gc-embedded { height: calc(100% - 56px); }
+.fc-cta {
+  position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+  transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 12px 20px; border-radius: 999px; text-decoration: none;
+  font: 800 13px/1 'Lato', system-ui, sans-serif; letter-spacing: .02em;
+  color: #fff; background: linear-gradient(135deg, #de6b5a, #b8432f);
+  box-shadow: 0 12px 28px -10px rgba(222,107,90,.75), 0 0 0 1px rgba(255,255,255,.18) inset;
+  animation: fc-cta-in .6s cubic-bezier(.2,.9,.25,1.1) 1.6s both;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.fc-cta:hover { transform: translateX(-50%) translateY(-2px); box-shadow: 0 16px 32px -10px rgba(222,107,90,.85), 0 0 0 1px rgba(255,255,255,.22) inset; }
+@keyframes fc-cta-in { from { opacity: 0; transform: translate(-50%, 14px); } }
+
+/* the same, small, in the film's free bottom-right corner while they explore */
+.fc-chip {
+  position: absolute; z-index: 4;
+  right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+  padding: 9px 13px; border-radius: 999px;
+  font: 800 11px/1 'Lato', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+  color: #fff; background: linear-gradient(135deg, rgba(222,107,90,.92), rgba(184,67,47,.92));
+  box-shadow: 0 8px 20px -8px rgba(222,107,90,.7);
+  animation: fc-in .5s ease .4s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fc-card, .fc-card .gc.gc-embedded { animation: none; }
+  .fc-card, .fc-card .gc.gc-embedded, .fc-cta, .fc-chip { animation: none; }
 }

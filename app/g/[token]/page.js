@@ -57,7 +57,7 @@ export default function GreetingGuestPage() {
   if (cardFilm(tokens)) {
     return (
       <div style={{ height: "100dvh", background: "#120a07", overflow: "hidden" }}>
-        <FilmCard tokens={tokens} />
+        <FilmCard tokens={tokens} cta />
       </div>
     );
   }

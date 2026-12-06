@@ -22,6 +22,31 @@ export const dynamic = "force-dynamic";
 
    The price is worked out here from the add-ons (lib/pricing.js), never
    taken from the browser, and the add-ons saved on the page are these. */
+/* The wizard's conversation, kept with the page for the admin panel
+   (components/admin/InvitationReport.js). Replaces any earlier copy, so
+   trying again after closing the payment sheet does not double it. Never
+   allowed to stop a payment: a transcript is nice to have, the page is
+   not. */
+async function saveChat(db, invitationId, chat) {
+  if (!Array.isArray(chat) || !chat.length) return;
+  try {
+    await db.from("invitation_chat_messages").delete().eq("invitation_id", invitationId);
+    const base = Date.now() - chat.length;
+    const rows = chat.slice(-300).map((m, i) => ({
+      invitation_id: invitationId,
+      role: m?.role === "user" ? "user" : "assistant",
+      content: String(m?.content || "").slice(0, 4000),
+      created_at: new Date(base + i).toISOString(),
+    })).filter((r) => r.content.trim());
+    if (rows.length) {
+      const { error } = await db.from("invitation_chat_messages").insert(rows);
+      if (error) console.warn("[payments/order] chat not saved:", error.message);
+    }
+  } catch (e) {
+    console.warn("[payments/order] chat not saved:", e?.message || e);
+  }
+}
+
 const isDevBypass = () =>
   process.env.BYPASS_PAYMENT === "true" ||
   process.env.NEXT_PUBLIC_BYPASS_PAYMENT === "true" ||
@@ -86,6 +111,8 @@ export async function POST(req) {
         if (e2) throw new Error(`saving the events: ${e2.message}`);
       }
 
+      await saveChat(db, inv.id, body.chat);
+
       await db.from("payments").insert({
         invitation_id: inv.id,
         amount: 0,
@@ -148,6 +175,8 @@ export async function POST(req) {
       const { error: e2 } = await db.from("invitation_events").insert(rows);
       if (e2) throw new Error(`saving the events: ${e2.message}`);
     }
+
+    await saveChat(db, inv.id, body.chat);
 
     const order = await createOrder(amount, `inv_${inv.id.replace(/-/g, "").slice(0, 24)}`, {
       user_id: user.id,

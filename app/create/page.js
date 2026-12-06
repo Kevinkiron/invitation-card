@@ -473,7 +473,7 @@ export default function CreatePage() {
          verified (lib/checkout.js → app/api/payments/confirm). */
       const inv = await payAndPublish({
         session, kind: "invitation", addons, title, design_config: cfg, events,
-        description: title,
+        description: title, chat: messages,
       });
 
       setPaidPending(null);

@@ -365,7 +365,7 @@ export default function GreetingCreatePage() {
          verified (lib/checkout.js → app/api/payments/*). No events: a
          greeting card has nothing for anyone to RSVP to. */
       const inv = await payAndPublish({
-        session, kind: "greeting", addons, title,
+        session, kind: "greeting", addons, title, chat: messages,
         design_config: { v: 3, kind: "greeting", tokens: { ...tokens, addons } },
         description: `${occasion?.name || "Greeting"} card`,
       });

@@ -320,3 +320,9 @@ html, body {
   .ai-extra { flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 9px; }
   .ai-extra-l { width: 100%; }
 }
+
+/* admin · invitations & answers (components/admin/InvitationReport.js) */
+@media (max-width: 760px) {
+  .adm-detail { grid-template-columns: 1fr !important; }
+  .adm-detail dl { grid-template-columns: 1fr !important; }
+}

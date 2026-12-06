@@ -6,6 +6,7 @@ import { Shield, Plus, Loader2, IndianRupee, Users, FileText } from "lucide-reac
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import TemplateRenderer from "@/components/TemplateRenderer";
+import InvitationReport from "@/components/admin/InvitationReport";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { Reveal, Loading, Empty, Counter, StatusTag } from "@/components/ui";
@@ -16,7 +17,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [tab, setTab] = useState("overview");
 
-  useEffect(() => { if (ready && !session) router.replace("/login"); }, [ready, session, router]);
+  useEffect(() => { if (ready && !session) router.replace("/admin/login"); }, [ready, session, router]);
 
   if (!ready || !session) return <Loading />;
   if (!profile) return <Loading label="Checking access…" />;
@@ -29,13 +30,13 @@ export default function AdminPage() {
       </>
     );
 
-  const tabs = [["overview", "Overview"], ["customers", "Customers"], ["events", "Event types"], ["templates", "Templates"]];
+  const tabs = [["overview", "Overview"], ["pages", "Invitations & answers"], ["customers", "Customers"], ["events", "Event types"], ["templates", "Templates"]];
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Nav />
       <main style={{ flex: 1 }}>
-        <div className="wrap" style={{ maxWidth: 1080, padding: "44px 28px" }}>
+        <div className="wrap" style={{ maxWidth: 1180, padding: "44px 28px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 30 }}>
             <span style={{ width: 44, height: 44, borderRadius: 13, background: `linear-gradient(140deg, ${C.maroon}, ${C.plumDeep})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Shield size={20} color={C.marigold} />
@@ -63,6 +64,7 @@ export default function AdminPage() {
 
           <div key={tab} style={{ animation: "msgIn .45s var(--ease) both" }}>
             {tab === "overview" && <Overview />}
+            {tab === "pages" && <InvitationReport />}
             {tab === "customers" && <Customers />}
             {tab === "events" && <EventTypes />}
             {tab === "templates" && <Templates />}

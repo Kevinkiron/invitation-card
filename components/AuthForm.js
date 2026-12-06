@@ -12,7 +12,9 @@ import { C } from "@/lib/theme";
 import { track } from "@/lib/pixel";
 import AgreeTerms from "@/components/AgreeTerms";
 
-export default function AuthForm({ mode }) {
+/* `admin` (app/admin/login): the same sign-in, headed for the admin
+   panel, with no sign-up link. */
+export default function AuthForm({ mode, admin = false }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
@@ -20,7 +22,7 @@ export default function AuthForm({ mode }) {
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const [redirect, setRedirect] = useState("/dashboard");
+  const [redirect, setRedirect] = useState(admin ? "/admin" : "/dashboard");
   const router = useRouter();
 
   // Read once on mount so a link like /login?redirect=/create%3Ftemplate%3D...
@@ -74,10 +76,12 @@ export default function AuthForm({ mode }) {
               <Logo size={44} />
             </div>
             <h1 className="display" style={{ fontSize: 30, margin: "0 0 8px", textAlign: "center" }}>
-              {mode === "signup" ? "Begin your invitation" : "Welcome back"}
+              {admin ? "Admin sign-in" : mode === "signup" ? "Begin your invitation" : "Welcome back"}
             </h1>
             <p style={{ color: C.muted, fontSize: 14.5, textAlign: "center", marginBottom: 28, lineHeight: 1.6 }}>
-              {mode === "signup"
+              {admin
+                ? "For Welcvm admins: every customer's pages, answers and photos."
+                : mode === "signup"
                 ? "Free to build and preview. Pay only when you publish."
                 : "Sign in to manage your invitations and RSVPs."}
             </p>
@@ -112,13 +116,13 @@ export default function AuthForm({ mode }) {
               </button>
             </form>
 
-            <div style={{ textAlign: "center", marginTop: 22, fontSize: 13.5, color: C.muted }}>
+            {!admin && <div style={{ textAlign: "center", marginTop: 22, fontSize: 13.5, color: C.muted }}>
               {mode === "signup" ? (
                 <>Already have an account? <Link href="/login" style={{ color: C.maroon, fontWeight: 700 }}>Sign in</Link></>
               ) : (
                 <>New here? <Link href="/signup" style={{ color: C.maroon, fontWeight: 700 }}>Create a free account</Link></>
               )}
-            </div>
+            </div>}
           </div>
         </div>
       </div>

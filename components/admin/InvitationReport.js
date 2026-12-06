@@ -36,7 +36,6 @@ const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", m
    database; normally the panel reads them itself. */
 export default function InvitationReport({ fixture = null }) {
   const [data, setData] = useState(null);
-  const [warn, setWarn] = useState("");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [open, setOpen] = useState(null);
@@ -52,7 +51,8 @@ export default function InvitationReport({ fixture = null }) {
         supabase.rpc("admin_customers"),
         supabase.rpc("admin_uploads"),
       ]);
-      if (mails.error || ups.error) setWarn("Emails and unused uploads need the admin database functions — run supabase/admin-report.sql once in Supabase.");
+      /* Without the admin database functions (supabase/admin-report.sql)
+         emails and unused uploads are simply left out. */
       const invs = inv.data || [];
       const names = new Map((prof.data || []).map((p) => [p.id, p.full_name]));
       const emails = new Map((mails.data || []).map((u) => [u.id, u.email]));
@@ -117,10 +117,6 @@ export default function InvitationReport({ fixture = null }) {
 
   return (
     <div>
-      {warn && (
-        <div style={{ fontSize: 13, color: "#8a5a12", background: "#fdf3e3", border: "1px solid #f1d9ad", borderRadius: 10, padding: "10px 14px", marginBottom: 14 }}>{warn}</div>
-      )}
-
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
         <label style={{ flex: "1 1 260px", display: "flex", alignItems: "center", gap: 8, border: `1px solid ${C.line}`, borderRadius: 12, padding: "0 12px", background: "#fff" }}>
           <Search size={15} color={C.muted} />

@@ -24,6 +24,7 @@ import { uploadPhoto, describeFile } from "@/lib/photos";
 import { uploadAudio, describeAudioFile } from "@/lib/music/upload";
 import { whatsappHref, SITE_URL, warmPreview } from "@/lib/share";
 import AgreeTerms from "@/components/AgreeTerms";
+import GreetingReview from "@/components/create/GreetingReview";
 import { BACKGROUNDS, backgroundCss, backgroundIsLight } from "@/lib/greetings/backgrounds";
 import { INKS, FONTS } from "@/lib/greetings/card-style";
 import { coverOptions } from "@/lib/greetings/covers";
@@ -531,6 +532,9 @@ export default function GreetingCreatePage() {
               </div>
             ) : step === "done" ? (
               <div className="card" style={{ padding: 18 }}>
+                {/* Every answer, correctable before the link is made. */}
+                <GreetingReview tokens={tokens} onChange={setTokens} />
+
                 <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} exclude={film ? ["music"] : []} kindLabel={film ? `${film.name} card` : "Greeting card"} />
 
                 <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
@@ -557,7 +561,7 @@ export default function GreetingCreatePage() {
 
                 {!paidPending && <AgreeTerms checked={agreed} onChange={setAgreed} />}
                 {!paidPending && <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center" }} onClick={publish} disabled={publishing || !agreed} title={agreed ? undefined : "Tick the box above to continue"}>
-                  {publishing ? <><Loader2 size={16} className="spin" /> Publishing…</> : isDev ? <><Sparkles size={16} /> Publish card (Free in dev)</> : <><CreditCard size={16} /> Pay {money(priceOf({ addons }))} &amp; publish</>}
+                  {publishing ? <><Loader2 size={16} className="spin" /> Publishing…</> : isDev ? <><Sparkles size={16} /> Create my link (free in dev)</> : <><CreditCard size={16} /> Pay {money(priceOf({ addons }))} &amp; create my link</>}
                 </button>}
 
                 <button

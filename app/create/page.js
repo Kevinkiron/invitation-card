@@ -22,6 +22,7 @@ import { Loading, Banner } from "@/components/ui";
 import { C, money } from "@/lib/theme";
 import { UnlockDialog, PriceSummary } from "@/components/AddonLock";
 import AgreeTerms from "@/components/AgreeTerms";
+import AnswerReview from "@/components/create/AnswerReview";
 import { priceOf, ADDON_PRICE } from "@/lib/pricing";
 import { payAndPublish, confirmPayment, resumePendingPayment } from "@/lib/checkout";
 import { whatsappHref, SITE_URL, warmPreview } from "@/lib/share";
@@ -647,6 +648,17 @@ export default function CreatePage() {
                   <strong style={{ fontSize: 15 }}>Your invitation is ready</strong>
                 </div>
 
+                {/* Every answer and photo, correctable before the link is made. */}
+                {generative && cinemaMode && (
+                  <AnswerReview
+                    tokens={tokens}
+                    onChange={setTokens}
+                    userId={session?.user?.id}
+                    canPhotos={can("photos")}
+                    needPhotos={(then) => requireAddon("photos", then)}
+                  />
+                )}
+
                 <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} kindLabel="Invitation" />
 
                 <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
@@ -677,8 +689,8 @@ export default function CreatePage() {
                   {publishing
                     ? <><Loader2 size={16} className="spin" /> Publishing…</>
                     : isDev
-                    ? <><Sparkles size={16} /> Publish invitation (Free in dev)</>
-                    : <><CreditCard size={16} /> Pay {money(priceOf({ addons }))} &amp; publish</>}
+                    ? <><Sparkles size={16} /> Create my link (free in dev)</>
+                    : <><CreditCard size={16} /> Pay {money(priceOf({ addons }))} &amp; create my link</>}
                 </button>
                 )}
 

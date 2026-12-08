@@ -41,6 +41,7 @@ export default function GreetingsLanding() {
 
         {/* ── The 3D film cards (lib/greetings/films.js) ── */}
         <div className="wrap">
+          <div className={Object.keys(FILMS).length > 1 ? "g-film-grid" : undefined}>
           {Object.values(FILMS).map((f) => (
             <section key={f.occasion} className="g-film-feature">
               <a className="g-film-feature-media" href={`/demo/film/${f.occasion}`} target="_blank" rel="noreferrer" aria-label={`Watch the ${f.name} demo`}>
@@ -65,6 +66,7 @@ export default function GreetingsLanding() {
               </div>
             </section>
           ))}
+          </div>
         </div>
 
         <div className="wrap">

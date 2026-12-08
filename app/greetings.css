@@ -335,3 +335,9 @@
 .g-opt-desc { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #8c7b70; }
 .g-opt-label .g-new-badge { margin-left: 6px; vertical-align: 1px; }
 .g-film-row.on { border-color: #c9a24a; box-shadow: 0 0 0 3px rgba(201,162,74,.12); }
+
+/* more than one film: side by side, each picture above its words */
+.g-film-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin: 8px 0 26px; }
+.g-film-grid .g-film-feature { grid-template-columns: 1fr; margin: 0; }
+.g-film-grid .g-film-feature-body { padding: 20px 22px 22px; justify-content: flex-start; }
+@media (max-width: 420px) { .g-film-grid { grid-template-columns: 1fr; } }

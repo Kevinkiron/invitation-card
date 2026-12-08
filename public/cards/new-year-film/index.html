@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A New Year Story</title>
+<meta name="theme-color" content="#0d0906">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Great+Vibes&family=Lato:wght@300;400;700&display=swap">
+<style>
+/* A New Year night: the film (vertical cut on an upright phone, landscape everywhere
+   else), then a 3D firework sky the guest plays with, then the card. */
+:root {
+  --night: #0d0906; --gold: #f6d57a; --gold-deep: #c9a24a; --paper: #fdf6ea; --ink: #3a2a20;
+  --display: 'Great Vibes', cursive; --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Lato', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--night); color: var(--paper); font-family: var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+
+.backdrop { position: fixed; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); filter: blur(28px) brightness(.5) saturate(1.2); }
+.frame { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100vw, calc(100vh * 9 / 16)); overflow: hidden; background: #000; }
+.frame.wide { left: 0; right: 0; width: 100%; transform: none; }
+.cam { position: absolute; inset: 0; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.cam video, .cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#loopv { opacity: 0; transition: opacity .5s ease; }
+#loopv.on { opacity: 1; }
+canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.taps { position: absolute; inset: 0; z-index: 5; touch-action: none; cursor: crosshair; }
+
+.who { position: absolute; left: 0; right: 0; z-index: 8; margin: 0; text-align: center; pointer-events: none;
+  font: italic 500 clamp(17px, 1.2vw + 12px, 24px)/1.35 var(--serif); color: #fff3d8; text-shadow: 0 2px 14px rgba(0,0,0,.85);
+  opacity: 0; transition: opacity 1s ease; padding: 0 18px; }
+.who.on { opacity: 1; }
+.wide .who b { display: inline; margin: 0 .6em 0 0; }
+.wide .cheer { top: auto; bottom: 2%; }
+.who.hush { opacity: 0; }
+.who b { display: block; font: 700 11px/1 var(--sans); letter-spacing: .42em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; padding-left: .42em; font-style: normal; }
+
+.open { position: absolute; z-index: 9; transform: translate(-50%, -50%); border-radius: 999px; cursor: pointer;
+  background: rgba(246,213,122,.06); border: 1px solid rgba(246,213,122,.65); color: transparent; font-size: 0;
+  box-shadow: 0 0 0 0 rgba(246,213,122,.55); animation: ring 2.2s ease-out infinite; }
+.open.big { animation-duration: 1.1s; border-width: 2px; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(246,213,122,.5); } 100% { box-shadow: 0 0 0 18px rgba(246,213,122,0); } }
+
+.chip { position: absolute; z-index: 25; display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px 9px 11px; border-radius: 999px; background: rgba(14,9,6,.6); color: var(--gold); border: 1px solid rgba(246,213,122,.35); font: 700 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.chip svg { width: 16px; height: 16px; }
+.snd { right: max(12px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.skip { left: max(12px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.count { left: max(12px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.reopen { left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+
+.hint { position: absolute; left: 50%; z-index: 10; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 32px); text-align: center;
+  padding: 10px 14px; border-radius: 14px; background: rgba(14,9,6,.62); border: 1px solid rgba(246,213,122,.28); font: 400 13px/1.45 var(--sans); color: var(--paper);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; transition: opacity .6s ease; }
+.hint b { color: var(--gold); }
+.num { position: absolute; left: 50%; top: 42%; z-index: 12; transform: translate(-50%, -50%); margin: 0; pointer-events: none;
+  font: 500 clamp(120px, 22vmin, 220px)/1 var(--serif); color: #fff3d0; text-shadow: 0 0 40px rgba(255,205,110,.8), 0 0 4px #000; }
+.num.go { animation: pop .95s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); } }
+.cheer { position: absolute; left: 0; right: 0; top: 9%; z-index: 12; margin: 0; text-align: center; pointer-events: none; padding: 0 12px;
+  font: 400 clamp(40px, 5vmin + 22px, 72px)/1.05 var(--display); background: linear-gradient(180deg, #fffbe6 8%, #f6d57a 55%, #d89f35 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255,205,110,.5)); opacity: 0; transition: opacity .8s ease; }
+.cheer.on { opacity: 1; }
+
+.intro { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; text-align: center; padding: 24px 16px; background: radial-gradient(ellipse at 50% 45%, rgba(8,5,3,.55), rgba(5,3,2,.9) 78%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity 1s ease; }
+.intro.gone { opacity: 0; pointer-events: none; }
+.intro .k { display: block; font: 400 12px/1 var(--sans); letter-spacing: .5em; text-transform: uppercase; color: var(--gold); padding-left: .5em; }
+.intro h2 { margin: 12px 0 6px; font: 400 clamp(56px, 6vw + 34px, 110px)/1 var(--display); background: linear-gradient(180deg, #fffbe6 8%, #f6d57a 55%, #d89f35 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(255,205,110,.35)); }
+.intro p { margin: 0; font: italic 400 clamp(18px, 1vw + 13px, 24px)/1.4 var(--serif); }
+.intro small { display: block; margin-top: 14px; font: 300 12px/1.4 var(--sans); letter-spacing: .1em; color: rgba(253,246,234,.6); }
+.btn { font: 700 12px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; border-radius: 999px; padding: 14px 24px; cursor: pointer; color: var(--gold); background: rgba(14,9,6,.55); border: 1px solid rgba(246,213,122,.5); }
+.btn.gold { color: #2a1608; background: linear-gradient(180deg, #f6dc8a, #d9a94a); border-color: transparent; box-shadow: 0 10px 28px -8px rgba(232,180,80,.7); }
+.btn:focus-visible, .chip:focus-visible, .open:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#begin { margin-top: 26px; }
+
+/* the card, when the film is opened on its own (inside welcvm.com the site's own card is shown) */
+.cardwrap { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(6,3,2,.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fadein .5s ease both; }
+@keyframes fadein { from { opacity: 0; } }
+.card-pop { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; animation: cardin 1s cubic-bezier(.2,.9,.25,1.06) both; }
+@keyframes cardin { from { opacity: 0; transform: scale(.1) rotate(-10deg); } 35% { opacity: 1; } }
+.card { width: min(330px, 86%, 52vh); aspect-ratio: 3 / 4.2; padding: 26px 22px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 12px; border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 20%, #1d2547 0%, #121735 60%, #0b0f24 100%); border: 1px solid rgba(246,213,122,.6); box-shadow: 0 0 0 6px rgba(246,213,122,.08), 0 30px 60px -20px rgba(0,0,0,.8); }
+.card h3 { margin: 0; font: 400 clamp(38px, 9vw, 54px)/1 var(--display); color: var(--gold); }
+.card .dear { margin: 0; font: italic 500 22px/1.2 var(--serif); }
+.card .msg { margin: 0; font: italic 400 18px/1.5 var(--serif); color: rgba(253,246,234,.92); white-space: pre-line; overflow-y: auto; min-height: 0; }
+.card .from { margin: 0; font: 700 11px/1.3 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
+.card-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.vnote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 48px); max-width: 360px; margin: 0; padding: 14px 16px; border-radius: 14px; text-align: center; background: rgba(14,9,6,.85); border: 1px solid rgba(246,213,122,.35); font: 400 14px/1.5 var(--sans); z-index: 26; }
+@media (prefers-reduced-motion: reduce) { .open, .num.go, .card-pop, .cardwrap { animation: none; } }
+</style>
+</head>
+<body>
+<canvas class="backdrop" id="backdrop" width="36" height="64" aria-hidden="true"></canvas>
+<audio id="music" src="media/music.mp3" preload="auto" loop></audio>
+<main class="frame" id="frame">
+  <div class="cam" id="cam">
+    <img id="stillStart" alt="">
+    <img id="stillEnd" alt="" hidden>
+    <video id="mainv" playsinline webkit-playsinline preload="auto" muted></video>
+    <video id="loopv" playsinline webkit-playsinline muted loop preload="auto"></video>
+  </div>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  <div class="taps" id="taps" hidden aria-label="Tap the sky for fireworks"></div>
+  <p class="who" id="who"><b id="whoK">For you</b><span id="whoT"></span></p>
+  <button class="open" id="open" type="button" hidden aria-label="Open your invitation">Open your invitation</button>
+  <p class="hint" id="hint" hidden>Tap the sky for <b>fireworks</b>, drag for a <b>sparkler</b> — or start the <b>countdown</b>.</p>
+  <p class="num" id="num" hidden></p>
+  <p class="cheer" id="cheer"></p>
+  <p class="vnote" id="vnote" hidden>The film could not load here — the fireworks and your card are still waiting.</p>
+
+  <button class="chip skip" id="skip" type="button" hidden>Skip</button>
+  <button class="chip count" id="count" type="button" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg> Countdown
+  </button>
+  <button class="chip snd" id="snd" type="button" aria-pressed="true" aria-label="Sound" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndWave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    <span id="sndL">Sound on</span>
+  </button>
+  <button class="chip reopen" id="reopen" type="button" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Your card
+  </button>
+
+  <div class="intro" id="intro">
+    <div>
+      <span class="k">A New Year story</span>
+      <h2 id="introTo">for you</h2>
+      <p id="introFrom"></p>
+      <button class="btn gold" id="begin" type="button">&#9654;&nbsp; Begin the story</button>
+      <small>Turn your sound on</small>
+    </div>
+  </div>
+
+  <div class="cardwrap" id="cardwrap" role="dialog" aria-modal="true" aria-label="Your New Year card" hidden>
+    <div class="card-pop">
+      <div class="card">
+        <h3>Happy New Year</h3>
+        <p class="dear" id="cDear"></p>
+        <p class="msg" id="cMsg"></p>
+        <p class="from" id="cFrom"></p>
+      </div>
+      <div class="card-actions">
+        <button class="btn gold" id="explore" type="button">Keep celebrating</button>
+        <button class="btn" id="again" type="button">Watch again</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  /* ── who it's for, from the link: ?to=Anna&from=Rahul%20%26%20Meera&msg=… ── */
+  var q = new URLSearchParams(location.search);
+  var TO = (q.get("to") || "Anna").slice(0, 40);
+  var FROM = (q.get("from") || "Rahul & Meera").slice(0, 60);
+  var MSG = (q.get("msg") || "Wishing you a year full of light, laughter and new beginnings.").slice(0, 600);
+  /* Inside welcvm.com (components/greetings/FilmCard.js) the card is the site's own:
+     the film asks the page to show it, and is told when it has been closed. */
+  var HOSTED = q.get("host") === "welcvm" && window.parent !== window;
+  function toHost(what) { try { window.parent.postMessage({ welcvmFilm: what }, location.origin); } catch (e) { /* not framed */ } }
+
+  var $ = function (id) { return document.getElementById(id); };
+  $("introTo").textContent = "for " + TO;
+  $("introFrom").textContent = FROM ? "with love, from " + FROM : "";
+  $("cDear").textContent = "Dear " + TO + ",";
+  $("cMsg").textContent = MSG;
+  $("cMsg").style.fontSize = MSG.length > 360 ? "13px" : MSG.length > 220 ? "14.5px" : MSG.length > 120 ? "16px" : "";
+  $("cFrom").textContent = FROM ? "From " + FROM : "";
+  $("whoK").textContent = "For " + TO;
+  $("whoT").textContent = FROM ? "with love, from " + FROM : "";
+
+  var frame = $("frame"), cam = $("cam"), mainv = $("mainv"), loopv = $("loopv"), stillStart = $("stillStart"), stillEnd = $("stillEnd");
+  var fx = $("fx"), ctx = fx.getContext("2d"), taps = $("taps"), openBtn = $("open"), who = $("who"), hint = $("hint");
+  var cardwrap = $("cardwrap"), reopen = $("reopen"), skip = $("skip"), countBtn = $("count"), sndBtn = $("snd");
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ── two cuts of the film: the upright one for phones held upright, the wide one elsewhere ── */
+  var SETS = {
+    port: { w: 1080, h: 1920, open: [50, 67.9], openW: 70, who: { top: "13%" } },
+    land: { w: 1920, h: 1080, open: [50.4, 81], openW: 46, who: { bottom: "2.5%" } },
+  };
+  var setName = null, SET = null, FW = 0, FH = 0, phase = "intro", opened = false;
+  function pickSet() {
+    var name = innerWidth >= innerHeight ? "land" : "port";
+    frame.classList.toggle("wide", name === "land");
+    if (name === setName) return;
+    var t = mainv.currentTime || 0, wasPlaying = !mainv.paused;
+    setName = name; SET = SETS[name];
+    stillStart.src = "media/" + name + "_start.jpg";
+    stillEnd.src = "media/" + name + "_end.jpg";
+    mainv.src = "media/" + name + "_main.mp4";
+    loopv.src = "media/" + name + "_loop.mp4";
+    if (phase !== "intro") {
+      mainv.addEventListener("loadedmetadata", function f() { mainv.removeEventListener("loadedmetadata", f); try { mainv.currentTime = t; } catch (e) {} if (wasPlaying && phase === "story") mainv.play().catch(function () {}); }, { once: true });
+      if (phase === "loop") loopv.play().catch(function () {});
+    }
+    who.style.top = SET.who.top || ""; who.style.bottom = SET.who.bottom || "";
+  }
+  /* a point on the film (in %) → the screen, for object-fit: cover */
+  function P(px, py) {
+    var s = Math.max(FW / SET.w, FH / SET.h), ox = (FW - SET.w * s) / 2, oy = (FH - SET.h * s) / 2;
+    return [ox + px / 100 * SET.w * s, oy + py / 100 * SET.h * s, s];
+  }
+  var DPR = Math.min(2, window.devicePixelRatio || 1);
+  function layout() {
+    pickSet();
+    var r = frame.getBoundingClientRect(); FW = r.width; FH = r.height;
+    fx.width = Math.round(FW * DPR); fx.height = Math.round(FH * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var o = P(SET.open[0], SET.open[1]);
+    var w = Math.min(FW * 0.92, SET.openW / 100 * SET.w * o[2]);
+    openBtn.style.left = o[0] + "px"; openBtn.style.top = o[1] + "px";
+    openBtn.style.width = w + "px"; openBtn.style.height = Math.max(40, w * 0.13) + "px";
+    hint.style.top = SET === SETS.port ? "23%" : "58px"; hint.style.bottom = "auto";
+  }
+  addEventListener("resize", layout);
+  layout();
+
+  /* ── sound: the film's own soundtrack as one long song, plus synthesised fireworks ── */
+  var music = $("music"), AC = window.AudioContext || window.webkitAudioContext, actx = null, master = null, mgain = null, soundOn = true;
+  function audioSetup() {
+    if (actx || !AC) return;
+    try {
+      actx = new AC();
+      master = actx.createGain(); master.gain.value = 1; master.connect(actx.destination);
+      if (location.protocol !== "file:") {
+        var src = actx.createMediaElementSource(music);
+        mgain = actx.createGain(); mgain.gain.value = 0; src.connect(mgain); mgain.connect(master);
+      }
+    } catch (e) { actx = null; }
+  }
+  function musicLevel(v, tc) {
+    if (mgain) { var n = actx.currentTime; mgain.gain.cancelScheduledValues(n); mgain.gain.setValueAtTime(mgain.gain.value, n); mgain.gain.setTargetAtTime(v, n, tc || 0.3); }
+    else music.volume = Math.max(0, Math.min(1, v));
+  }
+  function noise(dur) {
+    var b = actx.createBuffer(1, Math.max(1, Math.floor(actx.sampleRate * dur)), actx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    var s = actx.createBufferSource(); s.buffer = b; return s;
+  }
+  function sLaunch(pan) {
+    if (!actx || !soundOn) return;
+    var t = actx.currentTime, n = noise(0.6), f = actx.createBiquadFilter(), g = actx.createGain(), p = actx.createStereoPanner ? actx.createStereoPanner() : null;
+    f.type = "bandpass"; f.Q.value = 6; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.55);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    n.connect(f); f.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master);
+    n.start(t); n.stop(t + 0.62);
+  }
+  function sBoom(pan, size) {
+    if (!actx || !soundOn) return;
+    var t = actx.currentTime, n = noise(1.6), f = actx.createBiquadFilter(), g = actx.createGain(), p = actx.createStereoPanner ? actx.createStereoPanner() : null;
+    f.type = "lowpass"; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(140, t + 1.2);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * size, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    n.connect(f); f.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master);
+    n.start(t); n.stop(t + 1.6);
+    /* the crackle after */
+    for (var i = 0; i < 14; i++) {
+      var ct = t + 0.25 + Math.random() * 0.9, c = noise(0.03), cg = actx.createGain(), hf = actx.createBiquadFilter();
+      hf.type = "highpass"; hf.frequency.value = 3000;
+      cg.gain.setValueAtTime(0.0001, ct); cg.gain.exponentialRampToValueAtTime(0.05 * size, ct + 0.003); cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.03);
+      c.connect(hf); hf.connect(cg); cg.connect(master); c.start(ct); c.stop(ct + 0.04);
+    }
+  }
+  function sTick(hi) {
+    if (!actx || !soundOn) return;
+    var t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = hi ? 1320 : 880;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.4);
+  }
+  var lastSpark = 0;
+  function sSpark() {
+    if (!actx || !soundOn) return;
+    var now = performance.now(); if (now - lastSpark < 70) return; lastSpark = now;
+    var t = actx.currentTime, c = noise(0.05), g = actx.createGain(), hf = actx.createBiquadFilter();
+    hf.type = "highpass"; hf.frequency.value = 5000;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    c.connect(hf); hf.connect(g); g.connect(master); c.start(t); c.stop(t + 0.06);
+  }
+
+  /* ── the 3D firework sky ──
+     World: x left–right (−1…1 across the screen at depth 1), y up–down (−1 top … 1 bottom),
+     z depth (1 near … 3.5 far). A small camera yaw follows the finger (or the phone's tilt),
+     so near and far bursts slide past each other — the sky has depth, not just a picture. */
+  var parts = [], rockets = [], yaw = 0, yawTo = 0, pitch = 0, pitchTo = 0;
+  var PAL = [[255, 214, 120], [255, 150, 160], [255, 245, 220], [150, 220, 255], [255, 120, 70], [200, 160, 255]];
+  function project(x, y, z) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw);
+    var rx = x * cy - (z - 2) * sy, rz = (z - 2) * cy + x * sy + 2;
+    var ry = y + pitch * (rz - 2) * 0.3;
+    if (rz < 0.3) return null;
+    var f = Math.min(FW, FH * 0.75) / 2;
+    return [FW / 2 + rx / rz * f * 1.3, FH * 0.55 + ry / rz * f * 1.3, 1 / rz];
+  }
+  function unproject(sx, sy, z) {
+    var f = Math.min(FW, FH * 0.75) / 2;
+    return [(sx - FW / 2) / (f * 1.3) * z, (sy - FH * 0.55) / (f * 1.3) * z];
+  }
+  function launch(sx, sy, opts) {
+    opts = opts || {};
+    var z = opts.z || 1.6 + Math.random() * 1.6;
+    var tgt = unproject(sx, sy, z), x0 = tgt[0] + (Math.random() - 0.5) * 0.25;
+    var bottom = unproject(0, FH * 1.05, z)[1];
+    rockets.push({ x: x0, y: bottom, z: z, tx: tgt[0], ty: tgt[1], t: 0, dur: 0.6 + Math.random() * 0.35, col: PAL[(Math.random() * PAL.length) | 0], big: opts.big || 1, trail: [] });
+    sLaunch(Math.max(-1, Math.min(1, (sx / FW - 0.5) * 2)));
+  }
+  function burst(r) {
+    var n = Math.round((70 + Math.random() * 50) * r.big), col = r.col, col2 = PAL[(Math.random() * PAL.length) | 0];
+    var speed = (0.55 + Math.random() * 0.3) * (0.8 + 0.4 * r.big), ring = Math.random() < 0.25;
+    for (var i = 0; i < n; i++) {
+      var u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, rr = Math.sqrt(1 - u * u);
+      var vx = rr * Math.cos(th), vy = rr * Math.sin(th), vz = u;
+      if (ring) { vz *= 0.15; }
+      var s = speed * (ring ? 1 : 0.7 + Math.random() * 0.3);
+      parts.push({ x: r.x, y: r.y, z: r.z, vx: vx * s, vy: vy * s, vz: vz * s, life: 0, max: 1.3 + Math.random() * 0.8, col: i % 3 ? col : col2, tw: Math.random() < 0.3, px: null, py: null });
+    }
+    var p = project(r.x, r.y, r.z);
+    sBoom(p ? Math.max(-1, Math.min(1, (p[0] / FW - 0.5) * 2)) : 0, Math.min(1.4, 0.7 + 0.5 / r.z * 2) * r.big);
+    flash = Math.min(1, flash + 0.35 * r.big);
+  }
+  function sparkle(sx, sy) {
+    var w = unproject(sx, sy, 1.2);
+    for (var i = 0; i < 7; i++) {
+      var a = Math.random() * Math.PI * 2, s = 0.15 + Math.random() * 0.35;
+      parts.push({ x: w[0], y: w[1], z: 1.2 + (Math.random() - 0.5) * 0.1, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.1, vz: (Math.random() - 0.5) * 0.2, life: 0, max: 0.35 + Math.random() * 0.4, col: Math.random() < 0.5 ? [255, 235, 190] : [255, 190, 90], tw: true, spark: true, px: null, py: null });
+    }
+    sSpark();
+  }
+  var flash = 0, last = performance.now(), running = false;
+  function frameTick(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    yaw += (yawTo - yaw) * 0.06; pitch += (pitchTo - pitch) * 0.06;
+    if (!reduced && phase === "loop") cam.style.transform = "translate(" + (-yaw * 60).toFixed(1) + "px," + (pitch * 20).toFixed(1) + "px) scale(1.06)";
+    ctx.clearRect(0, 0, FW, FH);
+    if (flash > 0.01) { ctx.fillStyle = "rgba(255,220,160," + (flash * 0.12).toFixed(3) + ")"; ctx.fillRect(0, 0, FW, FH); flash *= 0.9; }
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = rockets.length - 1; i >= 0; i--) {
+      var r = rockets[i]; r.t += dt; var k = Math.min(1, r.t / r.dur), e = k * (2 - k);
+      var x = r.x + (r.tx - r.x) * e, y = r.y + (r.ty - r.y) * e, p = project(x, y, r.z);
+      if (p) {
+        r.trail.push([p[0], p[1]]); if (r.trail.length > 5) r.trail.shift();
+        for (var j = 1; j < r.trail.length; j++) {
+          ctx.strokeStyle = "rgba(255,225,170," + (j / r.trail.length * 0.8).toFixed(2) + ")";
+          ctx.lineWidth = 2.2 * p[2] * 2; ctx.beginPath(); ctx.moveTo(r.trail[j - 1][0], r.trail[j - 1][1]); ctx.lineTo(r.trail[j][0], r.trail[j][1]); ctx.stroke();
+        }
+      }
+      if (k >= 1) { r.x = r.tx; r.y = r.ty; burst(r); rockets.splice(i, 1); }
+    }
+    for (var m = parts.length - 1; m >= 0; m--) {
+      var q2 = parts[m]; q2.life += dt;
+      if (q2.life >= q2.max) { parts.splice(m, 1); continue; }
+      q2.vx *= 0.985; q2.vy = q2.vy * 0.985 + 0.32 * dt; q2.vz *= 0.985;
+      q2.x += q2.vx * dt; q2.y += q2.vy * dt; q2.z += q2.vz * dt;
+      var pp = project(q2.x, q2.y, q2.z); if (!pp) continue;
+      var a = 1 - q2.life / q2.max; if (q2.tw) a *= 0.55 + 0.45 * Math.sin(q2.life * 40 + m);
+      var c = q2.col, sz = (q2.spark ? 1.6 : 2.4) * pp[2] * 2.2;
+      if (q2.px !== null) {
+        ctx.strokeStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (a * 0.85).toFixed(3) + ")";
+        ctx.lineWidth = sz; ctx.beginPath(); ctx.moveTo(q2.px, q2.py); ctx.lineTo(pp[0], pp[1]); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a.toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(pp[0], pp[1], sz * 0.8, 0, 6.283); ctx.fill();
+      q2.px = pp[0]; q2.py = pp[1];
+    }
+    ctx.globalCompositeOperation = "source-over";
+    drawBackdrop();
+    if (phase === "loop" && !counting && now - lastAction > 5200 && document.visibilityState === "visible") { lastAction = now; idleShow(); }
+    requestAnimationFrame(frameTick);
+  }
+  var lastAction = performance.now();
+  function idleShow() { launch(FW * (0.2 + Math.random() * 0.6), FH * (0.12 + Math.random() * 0.25)); }
+  var bd = $("backdrop"), bctx = bd.getContext("2d"), bdN = 0;
+  function drawBackdrop() {
+    if (bdN++ % 8 || setName !== "port") return;
+    var src = phase === "loop" ? (loopv.readyState >= 2 ? loopv : stillEnd) : (mainv.readyState >= 2 ? mainv : stillStart);
+    try { bctx.drawImage(src, 0, 0, 36, 64); } catch (e) { /* not ready */ }
+  }
+  requestAnimationFrame(frameTick);
+
+  /* ── playing in the sky: tap = a rocket to that spot, drag = a sparkler ── */
+  var down = null, dragged = false;
+  function pt(e) { var r = frame.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  taps.addEventListener("pointerdown", function (e) { down = pt(e); dragged = false; lastAction = performance.now(); try { taps.setPointerCapture(e.pointerId); } catch (x) {} });
+  taps.addEventListener("pointermove", function (e) {
+    var p = pt(e);
+    yawTo = (p[0] / FW - 0.5) * 0.35; pitchTo = (p[1] / FH - 0.5) * 0.3;
+    if (!down) return;
+    if (Math.hypot(p[0] - down[0], p[1] - down[1]) > 12) dragged = true;
+    if (dragged) { sparkle(p[0], p[1]); lastAction = performance.now(); }
+  });
+  function up(e) {
+    if (!down) return;
+    var p = pt(e);
+    if (!dragged && !counting) launch(p[0], Math.min(p[1], FH * 0.7));
+    down = null;
+  }
+  taps.addEventListener("pointerup", up);
+  taps.addEventListener("pointercancel", function () { down = null; });
+  addEventListener("deviceorientation", function (e) {
+    if (e.gamma == null) return;
+    yawTo = Math.max(-0.2, Math.min(0.2, e.gamma / 90 * 0.35));
+    pitchTo = Math.max(-0.15, Math.min(0.15, ((e.beta || 45) - 45) / 90 * 0.3));
+  });
+
+  /* ── the countdown: 5…1, then the sky lights up, then the card ── */
+  var counting = false, numEl = $("num"), cheer = $("cheer");
+  function countdown() {
+    if (counting) return;
+    counting = true; hint.hidden = true; countBtn.hidden = true;
+    var n = 5;
+    (function step() {
+      if (n === 0) { finale(); return; }
+      numEl.hidden = false; numEl.textContent = n; numEl.classList.remove("go"); void numEl.offsetWidth; numEl.classList.add("go");
+      sTick(n === 1); n--; setTimeout(step, 1000);
+    })();
+  }
+  function finale() {
+    numEl.hidden = true;
+    cheer.textContent = "Happy New Year, " + TO + "!";
+    cheer.classList.add("on"); who.classList.add("hush");
+    for (var i = 0; i < 16; i++) (function (i) {
+      setTimeout(function () { launch(FW * (0.1 + Math.random() * 0.8), FH * (0.08 + Math.random() * 0.32), { big: i % 4 === 0 ? 1.6 : 1 }); }, i * 170 + Math.random() * 120);
+    })(i);
+    setTimeout(function () { cheer.classList.remove("on"); who.classList.remove("hush"); counting = false; countBtn.hidden = false; openBtn.classList.add("big"); }, 4600);
+  }
+  countBtn.addEventListener("click", countdown);
+
+  /* ── story → sky ── */
+  function failed(v) { return v.error || v.dataset.state === "failed"; }
+  [mainv, loopv].forEach(function (v) { v.addEventListener("error", function () { v.dataset.state = "failed"; }); });
+  function begin() {
+    $("intro").classList.add("gone");
+    skip.hidden = false; sndBtn.hidden = false;
+    phase = "story";
+    audioSetup();
+    if (actx && actx.state === "suspended") actx.resume();
+    music.currentTime = 0; musicLevel(0, 0.01);
+    var pm = music.play(); if (pm && pm.catch) pm.catch(function () {});
+    musicLevel(soundOn ? 0.9 : 0, 0.3);
+    var fail = function () { $("vnote").hidden = false; setTimeout(function () { $("vnote").hidden = true; }, 5000); toLoop(); };
+    if (failed(mainv)) { fail(); return; }
+    mainv.currentTime = 0;
+    var pr = mainv.play(); if (pr && pr.catch) pr.catch(fail);
+    /* unlock the loop on this first tap so phones let it play later */
+    var p2 = loopv.play(); if (p2 && p2.then) p2.then(function () { loopv.pause(); loopv.currentTime = 0; }).catch(function () {});
+    setTimeout(function () { if (phase === "story" && mainv.currentTime < 0.2 && mainv.readyState < 3) fail(); }, 6000);
+  }
+  mainv.addEventListener("timeupdate", function () { if (phase === "story" && mainv.duration && mainv.currentTime >= Math.min(9.55, mainv.duration - 0.06)) toLoop(); });
+  mainv.addEventListener("ended", function () { if (phase === "story") toLoop(); });
+  function toLoop() {
+    if (phase === "loop") return;
+    phase = "loop";
+    skip.hidden = true;
+    stillStart.hidden = true; stillEnd.hidden = false;
+    loopv.currentTime = 0; var pr = loopv.play(); if (pr && pr.catch) pr.catch(function () {});
+    loopv.classList.add("on");
+    setTimeout(function () { mainv.pause(); mainv.style.opacity = "0"; }, 450);
+    taps.hidden = false; openBtn.hidden = false; countBtn.hidden = false; who.classList.add("on");
+    if (opened) reopen.hidden = false;
+    hint.hidden = false; hint.style.opacity = "1";
+    setTimeout(function () { hint.style.opacity = "0"; setTimeout(function () { hint.hidden = true; }, 700); }, 7000);
+    lastAction = performance.now();
+    setTimeout(function () { launch(FW * 0.3, FH * 0.2); }, 500);
+    setTimeout(function () { launch(FW * 0.72, FH * 0.16); }, 1300);
+  }
+  $("begin").addEventListener("click", begin);
+  skip.addEventListener("click", toLoop);
+
+  /* ── the card ── */
+  function showCard() {
+    opened = true; openBtn.classList.remove("big");
+    reopen.hidden = true; hint.hidden = true;
+    launch(FW * 0.5, FH * 0.3, { big: 1.4 });
+    if (HOSTED) { toHost("card"); return; }
+    setTimeout(function () { cardwrap.hidden = false; $("explore").focus({ preventScroll: true }); }, 500);
+  }
+  function closeCard() { cardwrap.hidden = true; reopen.hidden = false; }
+  function again() {
+    cardwrap.hidden = true; reopen.hidden = true; taps.hidden = true; openBtn.hidden = true; countBtn.hidden = true; hint.hidden = true;
+    who.classList.remove("on"); cheer.classList.remove("on");
+    loopv.pause(); loopv.classList.remove("on"); stillEnd.hidden = true; mainv.style.opacity = "";
+    cam.style.transform = ""; parts.length = 0; rockets.length = 0;
+    phase = "intro"; begin();
+  }
+  openBtn.addEventListener("click", showCard);
+  reopen.addEventListener("click", showCard);
+  $("explore").addEventListener("click", closeCard);
+  $("again").addEventListener("click", again);
+  cardwrap.addEventListener("click", function (e) { if (e.target === cardwrap) closeCard(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !cardwrap.hidden) closeCard(); });
+  window.addEventListener("message", function (e) {
+    if (!HOSTED || e.origin !== location.origin || !e.data) return;
+    if (e.data.welcvmFilm === "close") closeCard();
+    if (e.data.welcvmFilm === "again") again();
+  });
+
+  sndBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    sndBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    $("sndL").textContent = soundOn ? "Sound on" : "Sound off";
+    $("sndWave").style.display = soundOn ? "" : "none";
+    musicLevel(soundOn ? 0.9 : 0, 0.15);
+    if (!mgain) music.muted = !soundOn;
+  });
+
+  window.filmDebug = { get phase() { return phase; }, get set() { return setName; }, parts: parts, rockets: rockets, launch: launch, countdown: countdown };
+})();
+</script>
+</body>
+</html>

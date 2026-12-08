@@ -736,7 +736,7 @@ export default function GreetingCreatePage() {
                     </span>
                     <div className="g-opt-label">
                       {filmFor(occasion.slug).name} {film ? <span className="g-opt-sub">— added</span> : <span className="g-new-badge">New</span>}
-                      <span className="g-opt-desc">The card arrives inside a short 3D story they can tap around in.</span>
+                      <span className="g-opt-desc">{filmFor(occasion.slug).pitch}</span>
                     </div>
                     {film ? (
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilm(false)} aria-label="No film"><XIcon size={13} /></button>
@@ -879,7 +879,7 @@ export default function GreetingCreatePage() {
                   </div>
                 </PhoneFrame>
                 <p className="g-film-note">
-                  This is the real film — tap <b>Begin</b>, then Santa, the elves, the tree, and the gift to open your card.
+                  This is the real film — {film.howTo}
                   {tokens.to ? "" : " Your names appear as you add them."}
                 </p>
               </div>

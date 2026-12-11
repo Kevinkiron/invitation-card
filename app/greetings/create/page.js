@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Send, Check, CreditCard, Lock, ShieldCheck, Loader2, Paperclip, Music,
-  X as XIcon, Sparkles, RefreshCw, Copy, ExternalLink, MessageCircle, Play, Pause, Upload, Clapperboard, Mail,
+  X as XIcon, Sparkles, RefreshCw, Pencil, Copy, ExternalLink, MessageCircle, Play, Pause, Upload, Clapperboard, Mail,
 } from "lucide-react";
 import { GREETING_TRACKS, trackUrl } from "@/lib/music/tracks";
 import Nav from "@/components/Nav";
@@ -24,7 +24,7 @@ import { uploadPhoto, describeFile } from "@/lib/photos";
 import { uploadAudio, describeAudioFile } from "@/lib/music/upload";
 import { whatsappHref, SITE_URL, warmPreview } from "@/lib/share";
 import AgreeTerms from "@/components/AgreeTerms";
-import GreetingReview from "@/components/create/GreetingReview";
+import GreetingReview, { AnswerEditor, ANSWER_FIELDS, answerValue } from "@/components/create/GreetingReview";
 import { BACKGROUNDS, backgroundCss, backgroundIsLight } from "@/lib/greetings/backgrounds";
 import { INKS, FONTS } from "@/lib/greetings/card-style";
 import { coverOptions } from "@/lib/greetings/covers";
@@ -188,8 +188,35 @@ export default function GreetingCreatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function say(role, content) {
-    setMessages((m) => [...m, { role, content }]);
+  /* `field` ties one of the sender's bubbles to the answer it gave
+     (to, from, message, verse) so the pencil on it can edit that answer. */
+  function say(role, content, field) {
+    setMessages((m) => [...m, field ? { role, content, field } : { role, content }]);
+  }
+
+  /* One answer changed after the fact — from the pencil on its bubble
+     in the chat or from "Check your card": the card and the bubble both
+     take the new words. `null` for the verse means "use ours". */
+  const [editingMsg, setEditingMsg] = useState(null);
+  function updateAnswer(field, text) {
+    let bubble;
+    if (field === "verse") {
+      if (text == null) {
+        setTokens((t) => ({ ...t, verse: null }));
+        bubble = "Keep that verse.";
+      } else {
+        const [title = "", ...lines] = String(text).split("\n");
+        setTokens((t) => ({ ...t, verse: { title: title.trim().slice(0, 60), lines: lines.slice(0, 8) } }));
+        bubble = String(text).trim();
+      }
+    } else {
+      const max = ANSWER_FIELDS[field]?.max || 60;
+      const v = String(text || "").trim().slice(0, max);
+      if (!v) return;
+      setTokens((t) => ({ ...t, [field]: v }));
+      bubble = v;
+    }
+    setMessages((m) => m.map((x) => (x.role === "user" && x.field === field ? { ...x, content: bubble } : x)));
   }
 
   function advance() {
@@ -198,17 +225,17 @@ export default function GreetingCreatePage() {
 
     if (step === "to") {
       setTokens((t) => ({ ...t, to: text.slice(0, 60) }));
-      say("user", text);
+      say("user", text, "to");
       say("assistant", `And who is it from?`);
       setStepIdx(1);
     } else if (step === "from") {
       setTokens((t) => ({ ...t, from: text.slice(0, 60) }));
-      say("user", text);
+      say("user", text, "from");
       say("assistant", `Here's a start for the message — keep it, or write your own:\n\n"${occasion?.greeting || ""}"`);
       setStepIdx(2);
     } else if (step === "message") {
       setTokens((t) => ({ ...t, message: text.slice(0, 600) }));
-      say("user", text);
+      say("user", text, "message");
       say("assistant", verseQuestion());
       setStepIdx(STEP("verse"));
     }
@@ -218,7 +245,7 @@ export default function GreetingCreatePage() {
   function useSuggestedMessage() {
     const text = occasion?.greeting || tokens.message || "";
     setTokens((t) => ({ ...t, message: text }));
-    say("user", "Use that as it is.");
+    say("user", text || "Use that as it is.", "message");
     say("assistant", verseQuestion());
     setStepIdx(STEP("verse"));
   }
@@ -298,9 +325,9 @@ export default function GreetingCreatePage() {
     const own = (tokens.verse?.lines || []).some((l) => l.trim()) || tokens.verse?.title?.trim();
     if (keep || !own) {
       setTokens((t) => ({ ...t, verse: null }));
-      say("user", "Keep that verse.");
+      say("user", "Keep that verse.", "verse");
     } else {
-      say("user", [tokens.verse.title, ...(tokens.verse.lines || [])].filter((l) => l && l.trim()).join("\n"));
+      say("user", [tokens.verse.title, ...(tokens.verse.lines || [])].filter((l) => l && l.trim()).join("\n"), "verse");
     }
     say("assistant", "Now choose a photo for the front of the card — or upload one of your own.");
     setStepIdx(STEP("cover"));
@@ -466,22 +493,45 @@ export default function GreetingCreatePage() {
             {err && <Banner tone="err">{err}</Banner>}
 
             <div className="ai-thread" ref={scrollRef}>
-              {messages.map((m, i) => (
-                <div
-                  key={i}
-                  className="chat-msg"
-                  style={{
-                    alignSelf: m.role === "user" ? "flex-end" : "flex-start",
-                    background: m.role === "user" ? C.heart : "#fff",
-                    color: m.role === "user" ? "#fff" : C.ink,
-                    border: m.role === "user" ? "none" : `1px solid ${C.line}`,
-                    borderRadius: m.role === "user" ? "18px 18px 5px 18px" : "18px 18px 18px 5px",
-                    whiteSpace: "pre-wrap",
-                  }}
-                >
-                  {m.content}
-                </div>
-              ))}
+              {messages.map((m, i) => {
+                const editable = m.role === "user" && m.field && ANSWER_FIELDS[m.field] && !result && !publishing;
+                if (editable && editingMsg === i) {
+                  return (
+                    <div key={i} className="chat-msg" style={{ alignSelf: "flex-end", width: "min(100%, 440px)", background: "#fff", border: `1.5px solid ${C.heart}`, borderRadius: "18px 18px 5px 18px" }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: C.muted, marginBottom: 6 }}>Edit · {ANSWER_FIELDS[m.field].label}</div>
+                      <AnswerEditor
+                        field={m.field}
+                        initial={answerValue(m.field, tokens, words)}
+                        onSave={(v) => { updateAnswer(m.field, v); setEditingMsg(null); }}
+                        onCancel={() => setEditingMsg(null)}
+                        onReset={m.field === "verse" ? () => { updateAnswer("verse", null); setEditingMsg(null); } : undefined}
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <div key={i} style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
+                    <div
+                      className="chat-msg"
+                      style={{
+                        background: m.role === "user" ? C.heart : "#fff",
+                        color: m.role === "user" ? "#fff" : C.ink,
+                        border: m.role === "user" ? "none" : `1px solid ${C.line}`,
+                        borderRadius: m.role === "user" ? "18px 18px 5px 18px" : "18px 18px 18px 5px",
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
+                      {m.content}
+                    </div>
+                    {editable && (
+                      <button type="button" onClick={() => setEditingMsg(i)}
+                        style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 4, border: 0, background: "none", color: C.muted, fontSize: 11.5, fontWeight: 700, cursor: "pointer", padding: "2px 4px", fontFamily: "inherit" }}>
+                        <Pencil size={11} /> Edit
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* Occasion chips — only while none is chosen yet. */}
@@ -533,7 +583,17 @@ export default function GreetingCreatePage() {
             ) : step === "done" ? (
               <div className="card" style={{ padding: 18 }}>
                 {/* Every answer, correctable before the link is made. */}
-                <GreetingReview tokens={tokens} onChange={setTokens} />
+                <GreetingReview
+                  tokens={tokens}
+                  onAnswer={updateAnswer}
+                  onTokens={setTokens}
+                  words={words}
+                  coverChoices={coverOptions(occasion?.slug)}
+                  canPhotos={can("photos")}
+                  requirePhotos={(then) => requireAddon("photos", then)}
+                  onUpload={(kind, files) => (kind === "cover" ? uploadCover(files) : addPhoto(files))}
+                  uploading={uploading}
+                />
 
                 <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} exclude={film ? ["music"] : []} kindLabel={film ? `${film.name} card` : "Greeting card"} />
 

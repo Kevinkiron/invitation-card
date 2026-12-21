@@ -153,7 +153,11 @@
     position: static !important;
     order: -1 !important;
     display: flex !important;
-    justify-content: center !important;
+    /* stacked: the film / card tabs above the phone, never beside it */
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    min-width: 0;
   }
   .ai-thread { height: 300px !important; }
 }

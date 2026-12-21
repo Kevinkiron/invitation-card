@@ -7,6 +7,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import TemplateRenderer from "@/components/TemplateRenderer";
 import InvitationReport from "@/components/admin/InvitationReport";
+import Coupons from "@/components/admin/Coupons";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { Reveal, Loading, Empty, Counter, StatusTag } from "@/components/ui";
@@ -30,7 +31,7 @@ export default function AdminPage() {
       </>
     );
 
-  const tabs = [["overview", "Overview"], ["pages", "Invitations & answers"], ["customers", "Customers"], ["events", "Event types"], ["templates", "Templates"]];
+  const tabs = [["overview", "Overview"], ["pages", "Invitations & answers"], ["customers", "Customers"], ["coupons", "Coupons"], ["events", "Event types"], ["templates", "Templates"]];
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -66,6 +67,7 @@ export default function AdminPage() {
             {tab === "overview" && <Overview />}
             {tab === "pages" && <InvitationReport />}
             {tab === "customers" && <Customers />}
+            {tab === "coupons" && <Coupons />}
             {tab === "events" && <EventTypes />}
             {tab === "templates" && <Templates />}
           </div>

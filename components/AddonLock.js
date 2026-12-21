@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Unlock, Music2, Palette, Images, X as XIcon, Check } from "lucide-react";
+import { Lock, Unlock, Music2, Palette, Images, X as XIcon, Check, Ticket } from "lucide-react";
 import { C, money } from "@/lib/theme";
 import { ADDONS, ADDON_PRICE, BASE_PRICE } from "@/lib/pricing";
 
@@ -12,7 +12,9 @@ import { ADDONS, ADDON_PRICE, BASE_PRICE } from "@/lib/pricing";
    UnlockDialog    "Unlock Background music for ₹25?" — confirming adds
                    the add-on; the sender then uses it straight away
    PriceSummary    the bill at publish: ₹100 + each unlocked add-on, with
-                   the still-locked ones offered as one-tap extras
+                   the still-locked ones offered as one-tap extras, and
+                   the coupon (components/CouponBox.js, passed as
+                   children) and its discount above the total
    ══════════════════════════════════════════════════════════════════════ */
 
 const ICON = { music: Music2, colour: Palette, photos: Images };
@@ -65,7 +67,7 @@ export function UnlockDialog({ id, onConfirm, onClose }) {
   );
 }
 
-export function PriceSummary({ addons = [], onAdd, kindLabel = "Invitation", exclude = [] }) {
+export function PriceSummary({ addons = [], onAdd, kindLabel = "Invitation", exclude = [], coupon = null, children }) {
   const isDev = typeof process !== "undefined" && (process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_BYPASS_PAYMENT === "true");
   const locked = Object.keys(ADDONS).filter((k) => !addons.includes(k) && !exclude.includes(k));
   const total = BASE_PRICE + ADDON_PRICE * addons.length;
@@ -89,8 +91,18 @@ export function PriceSummary({ addons = [], onAdd, kindLabel = "Invitation", exc
           ))}
         </div>
       )}
+      {children}
+      {coupon && (
+        <div style={{ ...row, color: C.green, fontWeight: 700 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ticket size={13} /> Coupon {coupon.code} ({coupon.label})</span>
+          <span>−{money(coupon.off)}</span>
+        </div>
+      )}
       <div style={{ ...row, borderTop: `1px solid ${C.line}`, marginTop: 6, paddingTop: 10, fontWeight: 800, fontSize: 15 }}>
-        <span>Total</span><span className="display" style={{ color: C.heart, fontSize: 20 }}>{isDev ? "₹0 (Dev)" : money(total)}</span>
+        <span>Total</span>
+        <span className="display" style={{ color: C.heart, fontSize: 20 }}>
+          {isDev ? "₹0 (Dev)" : coupon ? (coupon.free ? "Free" : <>{coupon.off > 0 && <s style={{ color: C.muted, fontSize: 14, marginRight: 7 }}>{money(total)}</s>}{money(coupon.total)}</>) : money(total)}
+        </span>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { Download, ExternalLink, Search, Check, AlertTriangle, ChevronDown, Chev
 import { supabase } from "@/lib/supabase";
 import { Loading, StatusTag } from "@/components/ui";
 import { C, money } from "@/lib/theme";
-import { kindOf, pageUrl, usedMedia, answers, checks, healthOf, orphanUploads, publicUrl, workbook } from "@/lib/admin/report";
+import { kindOf, pageUrl, usedMedia, answers, checks, healthOf, orphanUploads, publicUrl, workbook, couponOf } from "@/lib/admin/report";
 import { downloadXlsx } from "@/lib/admin/xlsx";
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -161,7 +161,7 @@ export default function InvitationReport({ fixture = null }) {
                     <td style={{ whiteSpace: "nowrap" }}>
                       {r.payment ? (
                         <span style={{ fontWeight: 700, color: r.payment.status === "completed" ? C.green : C.muted }}>
-                          {money(r.payment.amount || 0)}{r.payment.provider === "dev" ? " (test)" : ""}
+                          {money(r.payment.amount || 0)}{r.payment.provider === "dev" ? " (test)" : ""}{couponOf(r.payment) ? ` · ${couponOf(r.payment)}` : ""}
                         </span>
                       ) : <span style={{ color: C.muted }}>—</span>}
                       {r.addons.length > 0 && <div style={{ fontSize: 11.5, color: C.muted }}>+ {r.addons.join(", ")}</div>}

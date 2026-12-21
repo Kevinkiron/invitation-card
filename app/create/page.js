@@ -23,6 +23,7 @@ import { C, money } from "@/lib/theme";
 import { UnlockDialog, PriceSummary } from "@/components/AddonLock";
 import AgreeTerms from "@/components/AgreeTerms";
 import AnswerReview from "@/components/create/AnswerReview";
+import CouponBox from "@/components/CouponBox";
 import { priceOf, ADDON_PRICE } from "@/lib/pricing";
 import { payAndPublish, confirmPayment, resumePendingPayment } from "@/lib/checkout";
 import { whatsappHref, SITE_URL, warmPreview } from "@/lib/share";
@@ -176,6 +177,8 @@ export default function CreatePage() {
   // this only distinguishes copy, not which component actually renders.
   const cinemaMode = weddingMode || celebrationMode;
   const [publishing, setPublishing] = useState(false);
+  /* A coupon from the admin panel (components/CouponBox.js). */
+  const [coupon, setCoupon] = useState(null);
   /* After payment: the live invitation { id, slug, title, design_config },
      shown with its link right here. `paidPending` is a payment that went
      through but has not published yet (lib/checkout.js). */
@@ -474,7 +477,7 @@ export default function CreatePage() {
          verified (lib/checkout.js → app/api/payments/confirm). */
       const inv = await payAndPublish({
         session, kind: "invitation", addons, title, design_config: cfg, events,
-        description: title, chat: messages,
+        description: title, chat: messages, coupon: coupon?.code || null,
       });
 
       setPaidPending(null);
@@ -486,6 +489,7 @@ export default function CreatePage() {
   }
 
   function publishFailed(e) {
+    if (e.coupon) setCoupon(null);
     if (e.pending) {
       setPaidPending(e.pending);
       setErr(`Your payment went through, but the invitation is not published yet: ${e.message} Tap "Finish publishing" — you will not be charged again.`);
@@ -659,11 +663,15 @@ export default function CreatePage() {
                   />
                 )}
 
-                <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} kindLabel="Invitation" />
+                <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} kindLabel="Invitation" coupon={coupon}>
+                  <CouponBox session={session} kind="invitation" addons={addons} coupon={coupon} onChange={setCoupon} disabled={publishing} />
+                </PriceSummary>
 
-                <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
-                  <ShieldCheck size={14} color={C.green} /> <span>Secure payment by Razorpay — UPI, cards, netbanking and wallets.</span>
-                </div>
+                {!coupon?.free && (
+                  <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
+                    <ShieldCheck size={14} color={C.green} /> <span>Secure payment by Razorpay — UPI, cards, netbanking and wallets.</span>
+                  </div>
+                )}
 
                 {isDev && (
                   <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12, color: "#1b5e20", background: "#e8f5e9", border: "1px solid #c8e6c9", borderRadius: 10, padding: "8px 12px", marginBottom: 12 }}>
@@ -688,9 +696,11 @@ export default function CreatePage() {
                 <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center" }} onClick={publish} disabled={publishing || !agreed} title={agreed ? undefined : "Tick the box above to continue"}>
                   {publishing
                     ? <><Loader2 size={16} className="spin" /> Publishing…</>
+                    : coupon?.free
+                    ? <><Sparkles size={16} /> Create my link — free with coupon</>
                     : isDev
                     ? <><Sparkles size={16} /> Create my link (free in dev)</>
-                    : <><CreditCard size={16} /> Pay {money(priceOf({ addons }))} &amp; create my link</>}
+                    : <><CreditCard size={16} /> Pay {money(coupon ? coupon.total : priceOf({ addons }))} &amp; create my link</>}
                 </button>
                 )}
 

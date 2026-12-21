@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ADDONS, planLabel } from "@/lib/pricing";
+import { redeemCoupon } from "@/lib/coupons";
 import {
   fetchOrder, fetchPayment, capturePayment, signatureValid, razorpayConfigured, userFromRequest,
 } from "@/lib/razorpay";
@@ -87,16 +88,30 @@ export async function POST(req) {
     const { data: seen } = await db.from("payments").select("id").eq("provider_ref", paymentId).maybeSingle();
     if (!seen) {
       const addons = String(order.notes?.addons || "").split(",").filter((a) => a in ADDONS);
+      const couponCode = String(order.notes?.coupon || "");
       const { error: e2 } = await db.from("payments").insert({
         invitation_id: inv.id,
         amount: Number(order.amount) / 100,
         currency: "INR",
-        plan: planLabel({ addons }),
+        plan: planLabel({ addons }) + (couponCode ? `+COUPON:${couponCode}` : ""),
         status: "completed",
         provider: "razorpay",
         provider_ref: paymentId,
       });
       if (e2) console.error("[payments/confirm] payment row", e2);
+    }
+
+    /* A discount coupon counts as used once the discounted payment went
+       through (already paid, so its limits are not checked again). */
+    if (order.notes?.coupon) {
+      try {
+        await redeemCoupon(db, {
+          code: order.notes.coupon, kind: order.notes.kind === "greeting" ? "greeting" : "invitation",
+          invitationId: inv.id, off: Number(order.notes.coupon_off) || 0, enforce: false,
+        });
+      } catch (e) {
+        console.warn("[payments/confirm] coupon use not recorded:", e.message);
+      }
     }
 
     return NextResponse.json(pub);

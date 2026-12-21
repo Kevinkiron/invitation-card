@@ -24,6 +24,7 @@ import { uploadPhoto, describeFile } from "@/lib/photos";
 import { uploadAudio, describeAudioFile } from "@/lib/music/upload";
 import { whatsappHref, SITE_URL, warmPreview } from "@/lib/share";
 import AgreeTerms from "@/components/AgreeTerms";
+import CouponBox from "@/components/CouponBox";
 import GreetingReview, { AnswerEditor, ANSWER_FIELDS, answerValue } from "@/components/create/GreetingReview";
 import { BACKGROUNDS, backgroundCss, backgroundIsLight } from "@/lib/greetings/backgrounds";
 import { INKS, FONTS } from "@/lib/greetings/card-style";
@@ -108,6 +109,8 @@ export default function GreetingCreatePage() {
     then?.();
   }
   const [publishing, setPublishing] = useState(false);
+  /* A coupon from the admin panel (components/CouponBox.js). */
+  const [coupon, setCoupon] = useState(null);
   const [agreed, setAgreed] = useState(() => isDev); // the Terms box above Pay
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
@@ -393,7 +396,7 @@ export default function GreetingCreatePage() {
          verified (lib/checkout.js → app/api/payments/*). No events: a
          greeting card has nothing for anyone to RSVP to. */
       const inv = await payAndPublish({
-        session, kind: "greeting", addons, title, chat: messages,
+        session, kind: "greeting", addons, title, chat: messages, coupon: coupon?.code || null,
         design_config: { v: 3, kind: "greeting", tokens: { ...tokens, addons } },
         description: `${occasion?.name || "Greeting"} card`,
       });
@@ -405,6 +408,7 @@ export default function GreetingCreatePage() {
   }
 
   function failed(e) {
+    if (e.coupon) setCoupon(null);
     if (e.pending) {
       setPaidPending(e.pending);
       setErr(`Your payment went through, but the card is not published yet: ${e.message} Tap "Finish publishing" — you will not be charged again.`);
@@ -595,11 +599,15 @@ export default function GreetingCreatePage() {
                   uploading={uploading}
                 />
 
-                <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} exclude={film ? ["music"] : []} kindLabel={film ? `${film.name} card` : "Greeting card"} />
+                <PriceSummary addons={addons} onAdd={(k) => requireAddon(k)} exclude={film ? ["music"] : []} kindLabel={film ? `${film.name} card` : "Greeting card"} coupon={coupon}>
+                  <CouponBox session={session} kind="greeting" addons={addons} coupon={coupon} onChange={setCoupon} disabled={publishing} />
+                </PriceSummary>
 
-                <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
-                  <ShieldCheck size={14} color={C.green} /> <span>Secure payment by Razorpay — UPI, cards, netbanking and wallets.</span>
-                </div>
+                {!coupon?.free && (
+                  <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: C.muted, marginBottom: 12 }}>
+                    <ShieldCheck size={14} color={C.green} /> <span>Secure payment by Razorpay — UPI, cards, netbanking and wallets.</span>
+                  </div>
+                )}
 
                 {isDev && (
                   <div style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12, color: "#1b5e20", background: "#e8f5e9", border: "1px solid #c8e6c9", borderRadius: 10, padding: "8px 12px", marginBottom: 12 }}>
@@ -621,7 +629,7 @@ export default function GreetingCreatePage() {
 
                 {!paidPending && <AgreeTerms checked={agreed} onChange={setAgreed} />}
                 {!paidPending && <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center" }} onClick={publish} disabled={publishing || !agreed} title={agreed ? undefined : "Tick the box above to continue"}>
-                  {publishing ? <><Loader2 size={16} className="spin" /> Publishing…</> : isDev ? <><Sparkles size={16} /> Create my link (free in dev)</> : <><CreditCard size={16} /> Pay {money(priceOf({ addons }))} &amp; create my link</>}
+                  {publishing ? <><Loader2 size={16} className="spin" /> Publishing…</> : coupon?.free ? <><Sparkles size={16} /> Create my link — free with coupon</> : isDev ? <><Sparkles size={16} /> Create my link (free in dev)</> : <><CreditCard size={16} /> Pay {money(coupon ? coupon.total : priceOf({ addons }))} &amp; create my link</>}
                 </button>}
 
                 <button

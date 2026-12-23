@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Great+Vibes&family=Lato:wght@300;400;700&display=swap">
 <style>
 /* A New Year night in two acts: the film (vertical cut on an upright phone, landscape
-   everywhere else), then Fort Kochi beach at midnight in live 3D (kochi.js) — the giant
-   Pappanji, the countdown in the sky, and the fireworks when he goes up. Then the card. */
+   everywhere else), then midnight in an old town square in live 3D (scene.js) — a boy and a
+   girl with sparklers, the countdown in the sky, the fireworks. Then the card. */
 :root {
   --night: #0b0d1f; --gold: #f6d57a; --paper: #fdf6ea; --ink: #3a2a20;
   --display: 'Great Vibes', cursive; --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Lato', system-ui, sans-serif;
@@ -76,8 +76,8 @@ body { background: var(--night); color: var(--paper); font-family: var(--sans); 
     <img id="stillStart" alt="">
     <video id="mainv" playsinline webkit-playsinline preload="auto" muted></video>
   </div>
-  <div class="scene" id="scene" hidden aria-label="Fort Kochi at midnight — tap Pappanji or the sky, drag to look around"></div>
-  <p class="hint" id="hint" hidden>Tap <b>Pappanji</b> to light him — or wait for <b>midnight</b>. Tap the sky for fireworks, drag to look around.</p>
+  <div class="scene" id="scene" hidden aria-label="Midnight in the square — tap the children to light their sparklers, tap the sky for fireworks, drag to look around"></div>
+  <p class="hint" id="hint" hidden>Tap <b>each of them</b> to light their sparklers — or wait for <b>midnight</b>. Tap the sky for fireworks, drag to look around.</p>
   <p class="vnote" id="vnote" hidden>The film could not load here — the celebration and your card are still waiting.</p>
 
   <button class="chip skip" id="skip" type="button" hidden>Skip</button>
@@ -117,7 +117,8 @@ body { background: var(--night); color: var(--paper); font-family: var(--sans); 
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/three-post.js"></script>
-<script src="kochi.js"></script>
+<script src="vendor/three-gltf.js"></script>
+<script src="scene.js"></script>
 <script>
 (function () {
   "use strict";
@@ -226,29 +227,38 @@ body { background: var(--night); color: var(--paper); font-family: var(--sans); 
         n.connect(f); f.connect(g); out(g, (i % 2 ? 0.4 : -0.4)); n.start(t); n.stop(t + 5);
       });
     },
-    fire: function (on) {
-      if (!actx) return;
-      if (on && !fireNode) {
-        fireNode = noise(3); fireNode.loop = true;
-        var f = actx.createBiquadFilter(), g = actx.createGain();
-        f.type = "lowpass"; f.frequency.value = 900; g.gain.value = soundOn ? 0.0001 : 0;
-        if (soundOn) g.gain.exponentialRampToValueAtTime(0.22, actx.currentTime + 1.6);
-        fireNode.connect(f); f.connect(g); out(g, 0); fireNode.start(); fireNode._g = g;
-      } else if (!on && fireNode) {
-        var n = fireNode; fireNode = null;
-        n._g.gain.setTargetAtTime(0.0001, actx.currentTime, 0.4); setTimeout(function () { try { n.stop(); } catch (e) {} }, 2000);
+    /* the fizz of the sparklers: n of them burning */
+    fizz: function (n) {
+      fizzN = n; if (!actx) return;
+      if (n && soundOn && !fizzNode) {
+        var b = actx.createBuffer(1, actx.sampleRate * 3, actx.sampleRate), d = b.getChannelData(0), e = 0;
+        for (var i = 0; i < d.length; i++) { if (Math.random() < 0.0016) e = 1; e *= 0.9965; d[i] = (Math.random() * 2 - 1) * (0.22 + e); }
+        fizzNode = actx.createBufferSource(); fizzNode.buffer = b; fizzNode.loop = true;
+        var f = actx.createBiquadFilter(), g = actx.createGain(); f.type = "highpass"; f.frequency.value = 3400; g.gain.value = 0.0001; fizzNode.connect(f); f.connect(g); out(g, 0); fizzNode.start(); fizzNode._g = g;
+      }
+      if (fizzNode) {
+        var v = n && soundOn ? 0.022 + 0.016 * n : 0.0001; fizzNode._g.gain.setTargetAtTime(v, actx.currentTime, 0.25);
+        if (!n || !soundOn) { var x = fizzNode; fizzNode = null; setTimeout(function () { try { x.stop(); } catch (e) {} }, 1500); }
       }
     },
+    /* a little hop */
+    pop: function () {
+      if (!actx || !soundOn) return;
+      var t = actx.currentTime; [[660, 0], [990, 0.07]].forEach(function (p) {
+        var o = actx.createOscillator(), g = actx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(p[0], t + p[1]); o.frequency.exponentialRampToValueAtTime(p[0] * 1.25, t + p[1] + 0.12);
+        g.gain.setValueAtTime(0.0001, t + p[1]); g.gain.exponentialRampToValueAtTime(0.09, t + p[1] + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + p[1] + 0.22); o.connect(g); out(g, 0); o.start(t + p[1]); o.stop(t + p[1] + 0.25);
+      });
+    },
   };
-  var fireNode = null;
+  var fizzNode = null, fizzN = 0;
 
-  /* ── act two: Fort Kochi in 3D ── */
+  /* ── act two: midnight in the square, in 3D ── */
   var live = null;
   function makeLive() {
-    if (live || !window.KochiScene || !KochiScene.supported()) return live;
+    if (live || !window.NewYearScene || !NewYearScene.supported()) return live;
     sceneEl.hidden = false;
     try {
-      live = KochiScene.create(sceneEl, { to: TO, year: YEAR, sfx: sfx, reduced: reduced, onCard: showCard });
+      live = NewYearScene.create(sceneEl, { to: TO, year: YEAR, sfx: sfx, reduced: reduced, onCard: showCard });
     } catch (e) { live = null; sceneEl.hidden = true; }
     return live;
   }
@@ -325,7 +335,7 @@ body { background: var(--night); color: var(--paper); font-family: var(--sans); 
     $("sndWave").style.display = soundOn ? "" : "none";
     musicLevel(soundOn ? (phase === "live" ? 0.55 : 0.9) : 0, 0.15);
     if (!mgain) music.muted = !soundOn;
-    if (!soundOn) sfx.fire(false);
+    sfx.fizz(fizzN);
   });
 
   /* the blurred film behind an upright cut on a wide screen */
